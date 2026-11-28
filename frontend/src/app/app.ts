@@ -47,10 +47,15 @@ import { AppConfigService } from './core/config/app-config.service';
 import { CurrentWeather, WeatherService } from './core/weather/weather.service';
 import { FarmerDataStorageService } from './core/storage/farmer-data-storage.service';
 import {
+  cropAllDaysUpToCurrent,
+  cropDailyNeed,
   cropDateForDay,
   cropDayForDate,
+  cropDaysRemaining,
   cropStageForDay,
+  cropUnlockedMilestoneDays,
   normalizeCropCycleDays,
+  type CropDailyNeed,
   type CropStage
 } from './core/crops/crop-lifecycle';
 import { MarketPrice, MarketPriceService } from './core/market/market-price.service';
@@ -245,6 +250,23 @@ export class App implements OnInit {
   protected readonly homeMarketLoading = signal(false);
   protected readonly homeMarketError = signal('');
   protected readonly autoSpeak = signal(true);
+  protected readonly notificationsOpen = signal(false);
+  protected readonly cropGalleryMode = signal<'milestones' | 'all'>('milestones');
+  protected readonly cropHealthyNotice = signal('');
+  protected readonly todayCareNotifications = computed(() =>
+    this.crops()
+      .filter(crop => crop.status !== 'લણણી પૂર્ણ' && !!crop.sowingDate)
+      .map(crop => {
+        const totalDays = this.cycleDays(crop);
+        const currentDay = this.currentCropDay(crop);
+        const daysLeft = cropDaysRemaining(crop.sowingDate, totalDays);
+        const need = cropDailyNeed(crop.name, Math.max(1, currentDay), totalDays);
+        const doneToday = this.activities().some(
+          item => item.cropName === crop.name && item.date === this.localDateString() && item.type === need.activityType
+        );
+        return { crop, totalDays, currentDay, daysLeft, need, doneToday };
+      })
+  );
   protected readonly homeMarketCrops = [
     { key: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔' },
     { key: 'Cotton', gu: 'કપાસ', hi: 'कपास', en: 'Cotton', icon: '🌿' },
@@ -440,6 +462,75 @@ export class App implements OnInit {
     }).format(new Date(`${date}T00:00:00Z`));
   }
 
+  protected cropDaysLeft(crop: CropRecord): number {
+    return cropDaysRemaining(crop.sowingDate, this.cycleDays(crop));
+  }
+
+  protected cropDraftDaysDone(): number {
+    return cropDayForDate(this.cropDraft.sowingDate);
+  }
+
+  protected cropDraftDaysLeft(): number {
+    return cropDaysRemaining(this.cropDraft.sowingDate, normalizeCropCycleDays(this.cropDraft.cycleDays));
+  }
+
+  protected cropHealthyCondition(crop: CropRecord, day = this.selectedTimelineDay()): string {
+    return this.t(`crop.condition.healthy.${this.cropStage(crop, day)}`);
+  }
+
+  protected cropProblemCondition(crop: CropRecord, day = this.selectedTimelineDay()): string {
+    return this.t(`crop.condition.problem.${this.cropStage(crop, day)}`);
+  }
+
+  protected cropGalleryDays(crop: CropRecord): number[] {
+    const current = this.currentCropDay(crop);
+    const total = this.cycleDays(crop);
+    return this.cropGalleryMode() === 'all'
+      ? cropAllDaysUpToCurrent(current, total)
+      : cropUnlockedMilestoneDays(current, total);
+  }
+
+  protected cropLockedNotice(crop: CropRecord): string {
+    return this.t('crop.galleryLockedNote').replace('{remaining}', String(this.cropDaysLeft(crop)));
+  }
+
+  protected cropNeed(crop: CropRecord, day = this.selectedTimelineDay()): CropDailyNeed {
+    return cropDailyNeed(crop.name, Math.max(1, day), this.cycleDays(crop));
+  }
+
+  protected selectCropTimelineDay(day: number): void {
+    this.selectedTimelineDay.set(day);
+    this.cropHealthyNotice.set('');
+  }
+
+  protected confirmCropHealthy(): void {
+    this.cropHealthyNotice.set(this.t('crop.healthyConfirmed'));
+  }
+
+  protected reportCropProblem(crop: CropRecord, day = this.selectedTimelineDay()): void {
+    const prompt = `${this.t('crop.problemPromptPrefix')} ${crop.name}, ${this.t('crop.day')} ${day}/${this.cycleDays(crop)} (${this.cropStageLabel(crop, day)}). ${this.cropProblemCondition(crop, day)}`;
+    this.askAssistantDirectly(prompt);
+  }
+
+  protected quickLogCropNeed(crop: CropRecord, need: CropDailyNeed): void {
+    const today = this.localDateString();
+    const alreadyDone = this.activities().some(
+      item => item.cropName === crop.name && item.date === today && item.type === need.activityType
+    );
+    if (alreadyDone) return;
+    this.persistList('km-activities', this.activities, {
+      cropName: crop.name,
+      type: need.activityType,
+      date: today,
+      description: `${this.t(need.titleKey)} — ${this.t('crop.day')} ${this.currentCropDay(crop)}/${this.cycleDays(crop)}`
+    }, Date.now());
+  }
+
+  protected speakNotification(crop: CropRecord, need: CropDailyNeed): void {
+    const text = `${crop.name}. ${this.t('crop.day')} ${this.currentCropDay(crop)}. ${this.t(need.titleKey)}. ${this.t(need.actionKey)}`;
+    this.speakText(text);
+  }
+
   protected openCropTimeline(crop: CropRecord): void {
     if (!crop.sowingDate) {
       this.openCropDialog(crop);
@@ -447,7 +538,8 @@ export class App implements OnInit {
     }
     this.cropReportReturnPage.set(this.activePage());
     this.selectedCropId.set(crop.id);
-    this.selectedTimelineDay.set(this.currentCropDay(crop));
+    this.cropHealthyNotice.set('');
+    this.selectedTimelineDay.set(Math.max(1, this.currentCropDay(crop)));
     this.setPage('crop-report');
   }
 
@@ -461,7 +553,8 @@ export class App implements OnInit {
     if (!crop) return;
     const day = Number(input.value);
     if (!Number.isFinite(day)) return;
-    this.selectedTimelineDay.set(Math.min(Math.max(0, day), this.cycleDays(crop)));
+    const maxUnlocked = Math.max(1, this.currentCropDay(crop));
+    this.selectCropTimelineDay(Math.min(Math.max(0, day), maxUnlocked));
   }
 
   protected moveCropCarousel(direction: -1 | 1): void {

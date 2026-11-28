@@ -8,6 +8,15 @@ export type CropStage =
   | 'maturity'
   | 'harvest';
 
+export type CropNeedCategory = 'irrigation' | 'fertilizer' | 'pesticide' | 'harvest';
+
+export interface CropDailyNeed {
+  category: CropNeedCategory;
+  titleKey: string;
+  actionKey: string;
+  activityType: string;
+}
+
 export function normalizeCropCycleDays(value: number | undefined): number {
   return Number.isInteger(value) && value !== undefined && value >= 1 && value <= 365
     ? value
@@ -20,6 +29,83 @@ export function cropDayForDate(sowingDate: string, today = new Date()): number {
 
   const todayTime = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.max(0, Math.floor((todayTime - sowingTime) / 86_400_000) + 1);
+}
+
+export function cropDaysRemaining(sowingDate: string, cycleDays: number, today = new Date()): number {
+  const total = normalizeCropCycleDays(cycleDays);
+  const current = cropDayForDate(sowingDate, today);
+  return current === 0 ? total : Math.max(0, total - current);
+}
+
+export function cropAllDaysUpToCurrent(currentDay: number, cycleDays: number): number[] {
+  const maxDay = Math.min(Math.max(0, currentDay), normalizeCropCycleDays(cycleDays));
+  if (maxDay < 1) return [];
+  return Array.from({ length: maxDay }, (_, index) => index + 1);
+}
+
+export function cropUnlockedMilestoneDays(currentDay: number, cycleDays: number): number[] {
+  const total = normalizeCropCycleDays(cycleDays);
+  const maxDay = Math.min(Math.max(0, currentDay), total);
+  if (maxDay < 1) return [];
+  if (maxDay <= 10) return cropAllDaysUpToCurrent(maxDay, total);
+
+  const step = Math.max(5, Math.round(total / 12));
+  const days = new Set<number>([1]);
+  for (let day = step; day < maxDay; day += step) {
+    days.add(day);
+  }
+  days.add(maxDay);
+  return Array.from(days).sort((a, b) => a - b);
+}
+
+export function cropDailyNeed(cropName: string, day: number, cycleDays: number): CropDailyNeed {
+  const stage = cropStageForDay(cropName, day, cycleDays);
+  if (stage === 'harvest' || stage === 'maturity') {
+    return {
+      category: 'harvest',
+      titleKey: 'crop.need.harvest.title',
+      actionKey: 'crop.need.harvest.action',
+      activityType: 'લણણી'
+    };
+  }
+  if (stage === 'flowering' || stage === 'development' || stage === 'tuberGrowth') {
+    if (day % 4 === 0) {
+      return {
+        category: 'pesticide',
+        titleKey: 'crop.need.pesticide.title',
+        actionKey: 'crop.need.pesticide.action',
+        activityType: 'જંતુનાશકનો ઉપયોગ'
+      };
+    }
+    return {
+      category: 'irrigation',
+      titleKey: 'crop.need.irrigation.title',
+      actionKey: 'crop.need.irrigation.action',
+      activityType: 'સિંચાઈ'
+    };
+  }
+  if (stage === 'vegetative') {
+    if (day % 3 === 0) {
+      return {
+        category: 'fertilizer',
+        titleKey: 'crop.need.fertilizer.title',
+        actionKey: 'crop.need.fertilizer.action',
+        activityType: 'ખાતર આપ્યું'
+      };
+    }
+    return {
+      category: 'pesticide',
+      titleKey: 'crop.need.pesticide.title',
+      actionKey: 'crop.need.pesticide.action',
+      activityType: 'જંતુનાશકનો ઉપયોગ'
+    };
+  }
+  return {
+    category: 'irrigation',
+    titleKey: 'crop.need.irrigation.title',
+    actionKey: 'crop.need.irrigation.action',
+    activityType: 'સિંચાઈ'
+  };
 }
 
 export function cropDateForDay(sowingDate: string, day: number): string {

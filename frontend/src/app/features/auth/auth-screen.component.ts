@@ -26,6 +26,7 @@ export class AuthScreenComponent {
   protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly showPassword = signal(false);
   protected readonly languageTouched = signal(false);
   protected readonly selectedLanguage = signal<LanguageCode>(this.language.language());
   protected readonly locationDraft = signal<FarmerLocation>({
@@ -53,10 +54,19 @@ export class AuthScreenComponent {
     await this.language.setLanguage(language);
   }
 
-  protected toggleMode(): void {
-    this.mode.update(mode => mode === 'login' ? 'register' : 'login');
+  protected setMode(nextMode: 'login' | 'register'): void {
+    if (this.mode() === nextMode) return;
+    this.mode.set(nextMode);
     this.error.set('');
     this.aiNoticeAccepted = false;
+  }
+
+  protected toggleMode(): void {
+    this.setMode(this.mode() === 'login' ? 'register' : 'login');
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.showPassword.update(visible => !visible);
   }
 
   protected submit(form: NgForm): void {

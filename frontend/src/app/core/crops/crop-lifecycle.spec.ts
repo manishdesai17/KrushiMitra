@@ -1,9 +1,26 @@
-import { cropDateForDay, cropDayForDate, cropStageForDay, normalizeCropCycleDays } from './crop-lifecycle';
+import {
+  cropDailyNeed,
+  cropDateForDay,
+  cropDayForDate,
+  cropDaysRemaining,
+  cropStageForDay,
+  cropUnlockedMilestoneDays,
+  normalizeCropCycleDays
+} from './crop-lifecycle';
 
 describe('crop lifecycle helpers', () => {
   it('counts the sowing date as day one and advances by local calendar days', () => {
     expect(cropDayForDate('2026-11-27', new Date(2026, 10, 28, 12))).toBe(2);
     expect(cropDateForDay('2026-11-27', 2)).toBe('2026-11-28');
+    expect(cropDaysRemaining('2026-11-27', 90, new Date(2026, 10, 28, 12))).toBe(88);
+  });
+
+  it('unlocks milestone images only from day 1 up to the current day', () => {
+    const unlocked = cropUnlockedMilestoneDays(22, 90);
+    expect(unlocked[0]).toBe(1);
+    expect(unlocked[unlocked.length - 1]).toBe(22);
+    expect(unlocked.every(day => day >= 1 && day <= 22)).toBeTrue();
+    expect(cropDailyNeed('Cotton', 22, 90).activityType).toBeTruthy();
   });
 
   it('does not start a crop timeline for a future or malformed sowing date', () => {
