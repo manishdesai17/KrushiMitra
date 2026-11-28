@@ -13,6 +13,8 @@ export interface MarketPrice {
   minPrice: number | null;
   maxPrice: number | null;
   modalPrice: number | null;
+  reportedPrice: number | null;
+  priceUnit: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

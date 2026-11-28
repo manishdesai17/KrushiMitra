@@ -240,6 +240,19 @@ export class App implements OnInit {
   protected readonly marketPrices = signal<MarketPrice[]>([]);
   protected readonly marketLoading = signal(false);
   protected readonly marketError = signal('');
+  protected readonly homeMarketCrop = signal('Potato');
+  protected readonly homeMarketPrices = signal<MarketPrice[]>([]);
+  protected readonly homeMarketLoading = signal(false);
+  protected readonly homeMarketError = signal('');
+  protected readonly autoSpeak = signal(true);
+  protected readonly homeMarketCrops = [
+    { key: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔' },
+    { key: 'Cotton', gu: 'કપાસ', hi: 'कपास', en: 'Cotton', icon: '🌿' },
+    { key: 'Groundnut', gu: 'મગફળી', hi: 'मूँगफली', en: 'Groundnut', icon: '🥜' },
+    { key: 'Wheat', gu: 'ઘઉં', hi: 'गेहूँ', en: 'Wheat', icon: '🌾' },
+    { key: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅' },
+    { key: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅' }
+  ] as const;
 
   protected farmDraft = this.emptyFarm();
   protected cropDraft = this.emptyCrop();
@@ -292,7 +305,10 @@ export class App implements OnInit {
     this.activePage.set('dashboard');
     if (this.messages().length === 0) this.clearChat();
     this.auth.restoreSession().subscribe(() => {
-      if (this.auth.isAuthenticated()) this.loadConversations();
+      if (this.auth.isAuthenticated()) {
+        this.loadConversations();
+        this.loadHomeMarketPrices();
+      }
     });
   }
 
@@ -307,6 +323,7 @@ export class App implements OnInit {
     try {
       await this.language.setLanguage(this.welcomeLanguage());
       this.showWelcomeScreen.set(false);
+      if (this.auth.isAuthenticated()) this.activePage.set('dashboard');
       this.isReady.set(true);
     } finally {
       this.languageChoiceSaving.set(false);
@@ -453,6 +470,45 @@ export class App implements OnInit {
     this.cropCarouselIndex.update(index => (index + direction + count) % count);
   }
 
+  protected marketCropLabel(crop: { gu: string; hi: string; en: string }): string {
+    return crop[this.language.language()];
+  }
+
+  protected selectHomeMarketCrop(commodity: string): void {
+    this.homeMarketCrop.set(commodity);
+    this.loadHomeMarketPrices();
+  }
+
+  protected loadHomeMarketPrices(): void {
+    const commodity = this.homeMarketCrop().trim();
+    if (!commodity) return;
+    this.homeMarketLoading.set(true);
+    this.homeMarketError.set('');
+    const farmer = this.auth.farmer();
+    this.marketPriceService.search(
+      commodity,
+      farmer?.state?.trim() || 'Gujarat',
+      farmer?.district?.trim() || '',
+      ''
+    ).subscribe({
+      next: prices => {
+        this.homeMarketPrices.set(prices.slice(0, 4));
+        this.homeMarketLoading.set(false);
+      },
+      error: response => {
+        this.homeMarketLoading.set(false);
+        this.homeMarketPrices.set([]);
+        this.homeMarketError.set(response.status === 400
+          ? this.t('market.marketRequired')
+          : response.status === 422
+            ? this.t('market.filterNotFound')
+            : response.status === 502 || response.status === 503
+              ? this.t('market.setupRequired')
+              : this.t('market.fetchFailed'));
+      }
+    });
+  }
+
   protected searchMarketPrices(): void {
     const commodity = this.marketCommodity().trim();
     if (!commodity) {
@@ -476,9 +532,13 @@ export class App implements OnInit {
       },
       error: response => {
         this.marketLoading.set(false);
-        this.marketError.set(response.status === 503
-          ? this.t('market.setupRequired')
-          : this.t('market.fetchFailed'));
+        this.marketError.set(response.status === 400
+          ? this.t('market.marketRequired')
+          : response.status === 422
+            ? this.t('market.filterNotFound')
+            : response.status === 502 || response.status === 503
+              ? this.t('market.setupRequired')
+              : this.t('market.fetchFailed'));
       }
     });
   }
@@ -688,6 +748,7 @@ export class App implements OnInit {
           this.assistantLoading.set(false);
           this.removeSelectedImage();
           this.loadConversations();
+          if (this.autoSpeak()) this.speakText(response.content);
         },
         error: () => {
           const reply: ChatMessage = { role: 'assistant', text: this.t('assistant.safeFollowup') };
@@ -753,23 +814,52 @@ export class App implements OnInit {
     });
   }
 
-  protected startRecording(): void {
+  protected startRecording(autoSend = false): void {
     if (this.recording()) {
       this.speech.stop();
       this.recording.set(false);
       return;
     }
     this.recording.set(true);
-    this.voiceStatus.set(this.t('assistant.listening'));
+    this.voiceStatus.set(this.t('assistant.listeningNow'));
     this.speech.start(text => {
       this.chatDraft.set(text);
       this.voiceStatus.set(this.t('assistant.voiceReady'));
+      if (autoSend && text.trim()) {
+        this.recording.set(false);
+        this.sendMessage();
+      }
     }, error => {
       this.recording.set(false);
       this.voiceStatus.set(error);
     }, () => {
       this.recording.set(false);
     });
+  }
+
+  protected startVoiceAssistant(): void {
+    this.setPage('assistant');
+    this.startRecording(true);
+  }
+
+  protected askAssistantDirectly(prompt: string): void {
+    this.chatDraft.set(prompt);
+    this.setPage('assistant');
+    this.sendMessage();
+  }
+
+  protected toggleAutoSpeak(): void {
+    this.autoSpeak.update(value => {
+      const next = !value;
+      if (!next) this.stopSpeech();
+      return next;
+    });
+  }
+
+  protected speakText(text: string): void {
+    if (!text) return;
+    this.speaking.set(true);
+    this.speech.speak(text, () => this.speaking.set(false));
   }
 
   protected selectImage(event: Event): void {
@@ -848,8 +938,8 @@ export class App implements OnInit {
   private async initializeApplication(): Promise<void> {
     await this.language.initialize();
     this.welcomeLanguage.set(this.language.language());
+    this.showWelcomeScreen.set(true);
     if (!this.auth.token()) {
-      this.showWelcomeScreen.set(true);
       this.isReady.set(true);
       return;
     }
@@ -862,6 +952,7 @@ export class App implements OnInit {
         this.loadFarmerLocalData();
         if (this.messages().length === 0) this.clearChat();
         this.loadConversations();
+        this.loadHomeMarketPrices();
       } else {
         this.farms.set([]);
         this.crops.set([]);

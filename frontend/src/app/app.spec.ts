@@ -92,8 +92,28 @@ describe('App', () => {
     const conversations = http.expectOne('http://localhost:8080/api/ai/conversations');
     expect(conversations.request.method).toBe('GET');
     conversations.flush([]);
+
+    const homeMarket = http.expectOne(req => req.url.startsWith('http://localhost:8080/api/market/prices'));
+    expect(homeMarket.request.method).toBe('GET');
+    homeMarket.flush([
+      {
+        state: 'Gujarat',
+        district: 'Banaskantha',
+        market: 'Deesa APMC',
+        commodity: 'Potato',
+        variety: 'Desi',
+        arrivalDate: '2026-11-28',
+        minPrice: 1200,
+        maxPrice: 1600,
+        modalPrice: 1450,
+        reportedPrice: null,
+        priceUnit: null
+      }
+    ]);
+
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.km-price-card')).not.toBeNull();
     http.verify();
   });
 });
