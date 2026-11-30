@@ -1625,21 +1625,22 @@ textarea:focus-visible {
 
 .km-alert-empty {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	align-items: center;
-	justify-content: space-between;
+	text-align: center;
 	gap: 12px;
-	padding: 12px 14px;
-	background: #fffdf5;
-	border: 1px dashed #fcd34d;
-	border-radius: 14px;
+	padding: 18px 16px;
+	background: #f7fcf8;
+	border: 1.5px dashed #a7d7b0;
+	border-radius: 16px;
 }
 
 .km-alert-empty p {
 	margin: 0;
-	color: #5c4b23;
+	color: #2c4a34;
 	font-size: 13px;
 	font-weight: 600;
+	line-height: 1.45;
 }
 
 .km-alert-list {

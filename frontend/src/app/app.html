@@ -288,14 +288,16 @@
               <button type="button" class="km-link-btn" (click)="plantJourney.selectedPlantId.set(null); setPage('plants')">
                 {{ t('home.viewAll') }} &gt;
               </button>
-              <button type="button" class="button button-primary km-add-plant-sm" (click)="openAddPlantPage(selectedHomeFarmName())">
-                <svg lucidePlus [size]="15"></svg> {{ txt('નવો પાક / છોડ ઉમેરો', 'नई फसल / पौधा जोड़ें', 'Add Plant') }}
-              </button>
+              @if (homeFilteredPlants().length > 0) {
+                <button type="button" class="button button-primary km-add-plant-sm" (click)="openAddPlantPage(selectedHomeFarmName())">
+                  <svg lucidePlus [size]="15"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add Pak') }}
+                </button>
+              }
             </div>
           </div>
           @if (homeFilteredPlants().length === 0) {
             <div class="km-alert-empty">
-              <p>{{ selectedHomeFarmName() ? txt('આ ખેતરમાં હજુ કોઈ પાક/છોડ ઉમેર્યો નથી.', 'इस खेत में अभी कोई फसल नहीं जोड़ी गई है।', 'No crops added to this farm yet.') : t('page.plants') }}</p>
+              <p>{{ selectedHomeFarmName() ? txt('આ ખેતરમાં હજુ કોઈ પાક/છોડ ઉમેર્યો નથી.', 'इस खेत में अभी कोई फसल नहीं जोड़ी गई है।', 'No crops added to this farm yet.') : txt('તમારા પાકની વાવણીથી લણણી સુધીની સ્માર્ટ યાત્રા શરૂ કરો.', 'अपनी फसल की बुवाई से कटाई तक की स्मार्ट यात्रा शुरू करें।', 'Start your smart crop journey from sowing to harvesting.') }}</p>
               <button type="button" class="button button-primary" (click)="openAddPlantPage(selectedHomeFarmName())">
                 <svg lucidePlus [size]="16"></svg> {{ txt('નવો પાક / છોડ ઉમેરો', 'नई फसल / पौधा जोड़ें', 'Add New Plant') }}
               </button>
