@@ -931,17 +931,26 @@
     </div>
 
     <form #plantForm="ngForm" (ngSubmit)="savePlant(plantForm)" class="form-grid">
-      <label class="form-field span-two">
-        <span>🔍 {{ txt('100 પાકમાંથી શોધો અને પસંદ કરો', '100 फसलों में से खोजें व चुनें', 'Search & Pick from 100 Crops') }}</span>
-        <input [ngModel]="cropQuickSearch()" (ngModelChange)="on100CropPicked($event)" name="plantQuick100"
-          list="plant-100-crops-list"
-          [placeholder]="txt('પાકનું નામ લખો (દા.ત. ઘઉં, જીરું, કેરી, તુવેર, કપાસ)...', 'फसल लिखें (जैसे गेहूँ, जीरा, आम, कपास)...', 'Type crop name (e.g. Wheat, Cumin, Mango, Cotton)...')" />
-        <datalist id="plant-100-crops-list">
-          @for (c of all100Crops; track c.id) {
-            <option [value]="c.id + '. ' + c.nameGu + ' (' + c.nameEn + ')'"></option>
+      <div class="form-field span-two">
+        <span>{{ txt('પાક પસંદ કરો (Select Pak)', 'फसल चुनें (Select Pak)', 'Select Crop') }}</span>
+        <div class="combo-suggest-wrap">
+          <input [ngModel]="cropQuickSearch()" (focus)="cropDropdownOpen.set(true)"
+            (ngModelChange)="on100CropSearchInput($event)" name="plantQuick100" autocomplete="off"
+            [placeholder]="txt('Select...', 'Select...', 'Select...')" />
+          @if (cropDropdownOpen()) {
+            <div class="combo-suggest-menu" role="listbox">
+              <button type="button" class="combo-suggest-opt head" (click)="cropDropdownOpen.set(false)">
+                {{ txt('Select', 'Select', 'Select') }}
+              </button>
+              @for (c of filtered100Crops(); track c.id) {
+                <button type="button" class="combo-suggest-opt" (click)="pick100Crop(c)">
+                  {{ txt(c.nameGu, c.nameHi, c.nameEn) }} ({{ c.id }})
+                </button>
+              }
+            </div>
           }
-        </datalist>
-      </label>
+        </div>
+      </div>
 
       <label class="form-field span-two">
         <span>{{ txt('પાક પસંદ કરો', 'फसल चुनें', 'Select Crop Template') }}</span>

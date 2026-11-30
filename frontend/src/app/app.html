@@ -863,41 +863,72 @@
         </div>
       </section>
       <section class="section-panel market-panel">
-        <!-- Stock-Market Style Live Crop Price Board (Crop Image + Name + Live Price) -->
-        <div class="market-stock-header">
-          <div>
-            <h2>📈 {{ txt('લાઇવ મંડી સ્ટોક બોર્ડ', 'लाइव मंडी स्टॉक बोर्ड', 'Live Mandi Stock Board') }}</h2>
-            <small>{{ txt('કોઈપણ પાક પર ક્લિક કરીને તમામ મંડીના ભાવ જુઓ', 'किसी भी फसल पर क्लिक करके सभी मंडी भाव देखें', 'Tap any crop to view all mandi prices') }}</small>
+        @if (!marketDetailOpen()) {
+          <!-- STEP 1: Stock-Market Style Live Crop Price Board -->
+          <div class="market-stock-header">
+            <div>
+              <h2>📈 {{ txt('લાઇવ મંડી સ્ટોક બોર્ડ', 'लाइव मंडी स्टॉक बोर्ड', 'Live Mandi Stock Board') }}</h2>
+              <small>{{ txt('કોઈપણ પાક પર ક્લિક કરો — ક્યાં, કેટલા ગ્રામ/કિલો/મણ/ક્વિન્ટલ ભાવ છે તે વિગતવાર જુઓ', 'किसी भी फसल पर क्लिक करें — ग्राम/किलो/मन/क्विंटल में मंडी भाव देखें', 'Tap any crop to view mandi prices by gram, kg, 20kg Mann & quintal') }}</small>
+            </div>
+            <button type="button" class="button button-outline" (click)="loadMarketStockBoard()" [disabled]="marketBoardLoading()">
+              {{ marketBoardLoading() ? t('common.loading') : t('common.retry') }}
+            </button>
           </div>
-          <button type="button" class="button button-outline" (click)="loadMarketStockBoard()" [disabled]="marketBoardLoading()">
-            {{ marketBoardLoading() ? t('common.loading') : t('common.retry') }}
-          </button>
-        </div>
 
-        @if (marketBoardLoading() && marketBoardPrices().length === 0) {
-          <div class="market-loading" role="status"><span class="loader"></span>{{ t('market.loadingPrices') }}</div>
+          <label class="search-field" style="margin-bottom:12px;">
+            <svg lucideSearch [size]="17"></svg>
+            <input [ngModel]="marketBoardSearch()" (ngModelChange)="marketBoardSearch.set($event)" name="marketBoardSearch"
+              [placeholder]="txt('બજાર ભાવ માટે પાક શોધો...', 'मंडी भाव के लिए फसल खोजें...', 'Search crop for market prices...')" />
+          </label>
+
+          @if (marketBoardLoading() && marketBoardPrices().length === 0) {
+            <div class="market-loading" role="status"><span class="loader"></span>{{ t('market.loadingPrices') }}</div>
+          } @else {
+            <div class="market-stock-board">
+              @for (row of marketStockBoard(); track row.crop.value) {
+                <button type="button" class="market-stock-card"
+                  (click)="selectMarketCropPreset(row.crop.value)">
+                  <img [src]="row.crop.image" [alt]="marketCropLabel(row.crop)" />
+                  <div class="stock-card-info">
+                    <strong>{{ marketCropLabel(row.crop) }}</strong>
+                    <small>{{ row.market ? (row.market + ' · ' + row.district) : txt('લાઇવ મંડી ભાવ', 'लाइव मंडी भाव', 'Live Mandi Rate') }}</small>
+                  </div>
+                  <div class="stock-card-price" [class.has-live]="row.modal !== null">
+                    @if (row.modal !== null) {
+                      <strong>▲ ₹{{ row.modal }}</strong>
+                      <small>₹{{ row.min ?? '—' }}–{{ row.max ?? '—' }} / qtl</small>
+                    } @else {
+                      <span class="stock-check-pill">{{ txt('ભાવ જુઓ →', 'भाव देखें →', 'Check →') }}</span>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          }
         } @else {
-          <div class="market-stock-board">
-            @for (row of marketStockBoard(); track row.crop.value) {
-              <button type="button" class="market-stock-card" [class.active]="marketCommodity() === row.crop.value"
-                (click)="selectMarketCropPreset(row.crop.value)">
-                <img [src]="row.crop.image" [alt]="marketCropLabel(row.crop)" />
-                <div class="stock-card-info">
-                  <strong>{{ marketCropLabel(row.crop) }}</strong>
-                  <small>{{ row.market ? (row.market + ' · ' + row.district) : txt('લાઇવ મંડી ભાવ', 'लाइव मंडी भाव', 'Live Mandi Rate') }}</small>
-                </div>
-                <div class="stock-card-price" [class.has-live]="row.modal !== null">
-                  @if (row.modal !== null) {
-                    <strong>▲ ₹{{ row.modal }}</strong>
-                    <small>₹{{ row.min ?? '—' }}–{{ row.max ?? '—' }} / qtl</small>
-                  } @else {
-                    <span class="stock-check-pill">{{ txt('ભાવ જુઓ →', 'भाव देखें →', 'Check →') }}</span>
-                  }
-                </div>
-              </button>
-            }
+          <!-- STEP 2: Dedicated Crop Market Detail Page with Unit Converter -->
+          <div class="market-detail-topbar">
+            <button type="button" class="button button-quiet" (click)="marketDetailOpen.set(false)">
+              <svg lucideArrowLeft [size]="16"></svg> {{ txt('બધા પાકના બજાર ભાવ પર પાછા', 'सभी फसलों के बाज़ार भाव पर वापस', 'Back to All Crops') }}
+            </button>
+            <span class="market-unit-badge">{{ txt('ભાવ એકમ:', 'भाव इकाई:', 'Unit:') }} <strong>{{ marketUnitLabel() }}</strong></span>
           </div>
-        }
+
+          <div class="market-detail-hero">
+            <img [src]="selectedMarketCropMeta().image" [alt]="marketCropLabel(selectedMarketCropMeta())" />
+            <div>
+              <h2>{{ marketCropLabel(selectedMarketCropMeta()) }} — {{ txt('મંડી બજાર ભાવ', 'मंडी बाज़ार भाव', 'Mandi Market Prices') }}</h2>
+              <p>{{ txt('વજન પસંદ કરો (ગ્રામ / કિલો / મણ / ક્વિન્ટલ) અને કઈ મંડીમાં શું ભાવ છે તે જુઓ:', 'वज़न चुनें (ग्राम / किलो / मन / क्विंटल) और किस मंडी में क्या भाव है देखें:', 'Select weight unit (gram / kg / 20kg Mann / quintal) to check live mandi rates:') }}</p>
+            </div>
+          </div>
+
+          <div class="market-unit-pills" role="tablist" [attr.aria-label]="txt('વજન એકમ', 'वज़न इकाई', 'Weight Unit')">
+            <button type="button" [class.active]="marketWeightUnit() === 'qtl'" (click)="marketWeightUnit.set('qtl')">{{ txt('100 કિલો (ક્વિન્ટલ)', '100 किलो (क्विंटल)', '100 kg (Quintal)') }}</button>
+            <button type="button" [class.active]="marketWeightUnit() === 'mann20'" (click)="marketWeightUnit.set('mann20')">{{ txt('20 કિલો (1 મણ)', '20 किलो (1 मन)', '20 kg (1 Mann)') }}</button>
+            <button type="button" [class.active]="marketWeightUnit() === 'kg1'" (click)="marketWeightUnit.set('kg1')">{{ txt('1 કિલો', '1 किलो', '1 kg') }}</button>
+            <button type="button" [class.active]="marketWeightUnit() === 'g500'" (click)="marketWeightUnit.set('g500')">{{ txt('500 ગ્રામ', '500 ग्राम', '500 g') }}</button>
+            <button type="button" [class.active]="marketWeightUnit() === 'g100'" (click)="marketWeightUnit.set('g100')">{{ txt('100 ગ્રામ', '100 ग्राम', '100 g') }}</button>
+          </div>
 
         <form class="market-search-form" (ngSubmit)="searchMarketPrices()">
           <label class="form-field"><span>{{ t('market.commodity') }}</span>
@@ -951,7 +982,7 @@
                 <span>{{ best.commodity }} {{ best.variety ? '· ' + best.variety : '' }} · {{ t('market.lastUpdated') }}: {{ best.arrivalDate }}</span>
               </div>
               <div class="best-mandi-price">
-                <strong>₹{{ best.modalPrice ?? best.reportedPrice }} <small>{{ txt('/ ક્વિન્ટલ', '/ क्विंटल', '/ qtl') }}</small></strong>
+                <strong>₹{{ convertMarketPrice(best.modalPrice ?? best.reportedPrice) }} <small>/ {{ marketUnitLabel() }}</small></strong>
                 @if (marketTransportRate() > 0 && estimatedNetPrice(best) !== null) {
                   <small>{{ t('market.estimatedNet') }}: ₹{{ estimatedNetPrice(best) }} ({{ t('market.estimatedNote') }})</small>
                 }
@@ -1020,9 +1051,9 @@
                   <th>{{ t('market.commodity') }} / {{ txt('જાત', 'किस्म', 'Variety') }}</th>
                   <th>{{ t('market.marketName') }}</th>
                   <th>{{ t('market.district') }}</th>
-                  <th>{{ t('market.minPrice') }} (₹/qtl)</th>
-                  <th>{{ t('market.maxPrice') }} (₹/qtl)</th>
-                  <th>{{ t('market.modalPrice') }} (₹/qtl)</th>
+                  <th>{{ t('market.minPrice') }} ({{ marketUnitLabel() }})</th>
+                  <th>{{ t('market.maxPrice') }} ({{ marketUnitLabel() }})</th>
+                  <th>{{ t('market.modalPrice') }} ({{ marketUnitLabel() }})</th>
                   <th>{{ t('market.arrivalDate') }}</th>
                   @if (marketTransportRate() > 0) {<th>{{ t('market.estimatedNet') }}</th>}
                 </tr>
@@ -1039,11 +1070,11 @@
                   </td>
                   <td [attr.data-label]="t('market.marketName')"><strong>{{ price.market }}</strong></td>
                   <td [attr.data-label]="t('market.district')">{{ price.district || price.state }}</td>
-                  <td [attr.data-label]="t('market.minPrice')">₹{{ price.minPrice ?? '—' }}</td>
-                  <td [attr.data-label]="t('market.maxPrice')">₹{{ price.maxPrice ?? '—' }}</td>
+                  <td [attr.data-label]="t('market.minPrice')">₹{{ convertMarketPrice(price.minPrice) }}</td>
+                  <td [attr.data-label]="t('market.maxPrice')">₹{{ convertMarketPrice(price.maxPrice) }}</td>
                   <td [attr.data-label]="t('market.modalPrice')" class="modal-price-cell">
-                    <strong>₹{{ price.modalPrice ?? price.reportedPrice ?? '—' }}</strong>
-                    <small>{{ txt('₹ / ક્વિ.', '₹ / क्विं.', '₹ / qtl') }}</small>
+                    <strong>₹{{ convertMarketPrice(price.modalPrice ?? price.reportedPrice) }}</strong>
+                    <small>₹ / {{ marketUnitLabel() }}</small>
                   </td>
                   <td [attr.data-label]="t('market.arrivalDate')">{{ price.arrivalDate }}</td>
                   @if (marketTransportRate() > 0) {
@@ -1064,6 +1095,7 @@
             </button>
           }
         </div>
+        }
         }
       </section>
       }

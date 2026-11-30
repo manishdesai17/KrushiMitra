@@ -305,9 +305,15 @@ export class App implements OnInit {
   ] as const;
   protected readonly marketBoardPrices = signal<MarketPrice[]>([]);
   protected readonly marketBoardLoading = signal(false);
+  protected readonly marketDetailOpen = signal(false);
+  protected readonly marketWeightUnit = signal<'qtl' | 'mann20' | 'kg1' | 'g500' | 'g100'>('qtl');
+  protected readonly marketBoardSearch = signal('');
   protected readonly marketStockBoard = computed(() => {
     const live = this.marketBoardPrices();
-    return this.marketCropChoices.map(crop => {
+    const q = this.marketBoardSearch().trim().toLowerCase();
+    return this.marketCropChoices
+      .filter(c => !q || `${c.gu} ${c.hi} ${c.en} ${c.value}`.toLowerCase().includes(q))
+      .map(crop => {
       const searchKey = crop.value.split('(')[0].trim().toLowerCase();
       const matches = live.filter(item => {
         const comm = (item.commodity || '').toLowerCase();
@@ -671,8 +677,8 @@ export class App implements OnInit {
       const farmer = this.auth.farmer();
       if (!this.marketState()) this.marketState.set(farmer?.state || 'Gujarat');
       if (!this.marketDistrict() && farmer?.district) this.marketDistrict.set(farmer.district);
+      this.marketDetailOpen.set(false);
       if (this.marketBoardPrices().length === 0) this.loadMarketStockBoard();
-      this.searchMarketPrices();
     }
   }
 
@@ -976,7 +982,32 @@ export class App implements OnInit {
 
   protected selectMarketCropPreset(commodity: string): void {
     this.marketCommodity.set(commodity);
+    this.marketDetailOpen.set(true);
     this.searchMarketPrices();
+  }
+
+  protected selectedMarketCropMeta() {
+    const val = this.marketCommodity();
+    return this.marketCropChoices.find(c => c.value === val) ?? this.marketCropChoices[0];
+  }
+
+  protected convertMarketPrice(quintalPrice: number | null | undefined): string {
+    if (quintalPrice === null || quintalPrice === undefined) return '—';
+    const unit = this.marketWeightUnit();
+    if (unit === 'mann20') return String(Math.round(quintalPrice / 5));
+    if (unit === 'kg1') return (quintalPrice / 100).toFixed(2);
+    if (unit === 'g500') return (quintalPrice / 200).toFixed(2);
+    if (unit === 'g100') return (quintalPrice / 1000).toFixed(2);
+    return String(Math.round(quintalPrice));
+  }
+
+  protected marketUnitLabel(): string {
+    const unit = this.marketWeightUnit();
+    if (unit === 'mann20') return this.txt('20 કિલો (1 મણ)', '20 किलो (1 मन)', '20 kg (Mann)');
+    if (unit === 'kg1') return this.txt('1 કિલો', '1 किलो', '1 kg');
+    if (unit === 'g500') return this.txt('500 ગ્રામ', '500 ग्राम', '500 g');
+    if (unit === 'g100') return this.txt('100 ગ્રામ', '100 ग्राम', '100 g');
+    return this.txt('100 કિલો (ક્વિ.)', '100 किलो (क्विं.)', '100 kg (Qtl)');
   }
 
   protected searchAllStatesMarket(): void {
@@ -1048,10 +1079,10 @@ export class App implements OnInit {
       photoUrl: item.image,
       category: item.category === 'cereal' ? 'cereal'
         : item.category === 'oilseed' ? 'oilseed'
-        : item.category === 'vegetable' ? 'vegetable'
-        : item.category === 'spice' ? 'spice'
-        : item.category === 'fruit' ? 'fruit'
-        : item.key === 'cotton' ? 'fiber' : 'other',
+          : item.category === 'vegetable' ? 'vegetable'
+            : item.category === 'spice' ? 'spice'
+              : item.category === 'fruit' ? 'fruit'
+                : item.key === 'cotton' ? 'fiber' : 'other',
       farmName: firstFarm?.name ?? '',
       landArea: firstFarm?.area || 1,
       areaUnit: firstFarm?.unit ?? 'એકર',

@@ -139,17 +139,29 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
               [placeholder]="txt('પાક શોધો (દા.ત. ઘઉં, જીરું, કેરી, કપાસ, તુવેર)...', 'फसल खोजें (जैसे गेहूँ, जीरा, आम, कपास)...', 'Search crop (e.g. Wheat, Cumin, Mango, Cotton)...')" />
           </label>
 
-          <label class="cd-dropdown-jump">
-            <span>{{ txt('પાક ડ્રોપડાઉન (સીધો પસંદ કરો):', 'फसल ड्रॉपडाउन (सीधे चुनें):', 'Quick Crop Dropdown:') }}</span>
-            <input [ngModel]="dropdownQuery()" (ngModelChange)="onDropdownPick($event)" name="crop100Dropdown"
-              list="crop-100-datalist"
-              [placeholder]="txt('1–100 માંથી પાક પસંદ કરો...', '1–100 में से फसल चुनें...', 'Type or pick from 100 crops...')" />
-            <datalist id="crop-100-datalist">
-              @for (c of allCrops; track c.id) {
-                <option [value]="c.id + '. ' + c.nameGu + ' (' + c.nameEn + ')'"></option>
+          <div class="cd-dropdown-jump">
+            <span>{{ txt('પાક પસંદ કરો (Select Crop):', 'फसल चुनें (Select Crop):', 'Select Crop:') }}</span>
+            <div class="cd-combo-wrap">
+              <input [ngModel]="dropdownQuery()"
+                (focus)="dropdownOpen.set(true)"
+                (ngModelChange)="onDropdownInput($event)"
+                name="crop100Dropdown"
+                autocomplete="off"
+                [placeholder]="txt('Select...', 'Select...', 'Select...')" />
+              @if (dropdownOpen()) {
+                <div class="cd-combo-menu" role="listbox">
+                  <button type="button" class="cd-combo-opt cd-combo-head" (click)="dropdownOpen.set(false)">
+                    {{ txt('Select', 'Select', 'Select') }}
+                  </button>
+                  @for (c of dropdownFilteredCrops(); track c.id) {
+                    <button type="button" class="cd-combo-opt" (click)="pickCropFromDropdown(c)">
+                      {{ cropTitle(c) }} ({{ c.id }})
+                    </button>
+                  }
+                </div>
               }
-            </datalist>
-          </label>
+            </div>
+          </div>
         </div>
 
         <!-- Category Tabs -->
@@ -194,9 +206,15 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
     .cd-search-controls { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; padding: 14px; background: #fff; border: 1px solid #d9e7dc; border-radius: 18px; }
     .cd-search-box { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 44px; background: #f8fcf9; border: 1.5px solid #d9e7dc; border-radius: 12px; }
     .cd-search-box input { width: 100%; border: 0; background: transparent; font: inherit; font-size: 13.5px; outline: none; }
-    .cd-dropdown-jump { display: grid; gap: 4px; }
+    .cd-dropdown-jump { display: grid; gap: 4px; position: relative; }
     .cd-dropdown-jump span { font-size: 11.5px; font-weight: 700; color: #36503d; }
-    .cd-dropdown-jump input { min-height: 40px; padding: 6px 12px; border: 1.5px solid #d9e7dc; border-radius: 12px; background: #f8fcf9; font: inherit; font-size: 13px; }
+    .cd-combo-wrap { position: relative; }
+    .cd-combo-wrap input { width: 100%; min-height: 42px; padding: 6px 12px; border: 1.5px solid #93c5fd; border-radius: 8px; background: #fff; font: inherit; font-size: 13.5px; box-sizing: border-box; }
+    .cd-combo-wrap input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14); }
+    .cd-combo-menu { position: absolute; z-index: 40; top: calc(100% + 2px); left: 0; right: 0; max-height: 230px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16); }
+    .cd-combo-opt { display: block; width: 100%; padding: 9px 12px; border: 0; background: #fff; color: #0f172a; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .cd-combo-opt:hover { background: #eff6ff; color: #1d4ed8; }
+    .cd-combo-opt.cd-combo-head { background: #ea580c; color: #fff; font-weight: 700; }
     .cd-cat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .cd-cat-chips button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9e7dc; background: #fff; color: #24402c; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
     .cd-cat-chips button.active { background: #15803d; border-color: #15803d; color: #fff; }
@@ -259,8 +277,17 @@ export class CropDirectoryComponent {
   protected readonly categories = CROP_DIRECTORY_CATEGORIES;
   protected readonly searchText = signal('');
   protected readonly dropdownQuery = signal('');
+  protected readonly dropdownOpen = signal(false);
   protected readonly activeCategory = signal<CropCatalogCategory | 'all'>('all');
   protected readonly selectedCrop = signal<CropDirectoryItem | null>(null);
+
+  protected readonly dropdownFilteredCrops = computed(() => {
+    const q = this.dropdownQuery().trim().toLowerCase();
+    if (!q) return this.allCrops;
+    return this.allCrops.filter(c =>
+      `${c.id} ${c.nameGu} ${c.nameHi} ${c.nameEn}`.toLowerCase().includes(q)
+    );
+  });
 
   protected readonly filteredCrops = computed(() => {
     const q = this.searchText().trim().toLowerCase();
@@ -293,19 +320,15 @@ export class CropDirectoryComponent {
     return found ? this.locCat(found) : cat;
   }
 
-  protected onDropdownPick(value: string): void {
+  protected onDropdownInput(value: string): void {
     this.dropdownQuery.set(value);
-    const idMatch = /^(\d+)\./.exec(value.trim());
-    const found = idMatch
-      ? this.allCrops.find(c => c.id === Number(idMatch[1]))
-      : this.allCrops.find(c =>
-          c.nameGu.toLowerCase() === value.trim().toLowerCase()
-          || c.nameEn.toLowerCase() === value.trim().toLowerCase()
-        );
-    if (found) {
-      this.openCrop(found);
-      this.dropdownQuery.set('');
-    }
+    this.dropdownOpen.set(true);
+  }
+
+  protected pickCropFromDropdown(crop: CropDirectoryItem): void {
+    this.dropdownOpen.set(false);
+    this.dropdownQuery.set('');
+    this.openCrop(crop);
   }
 
   protected openCrop(crop: CropDirectoryItem): void {

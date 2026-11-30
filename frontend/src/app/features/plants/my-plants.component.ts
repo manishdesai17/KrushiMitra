@@ -21,7 +21,7 @@ import { SpeechService } from '../../core/assistant/speech.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { cropDateForDay } from '../../core/crops/crop-lifecycle';
 import { LanguageService } from '../../core/i18n/language.service';
-import { CROP_DIRECTORY_100 } from '../../core/data/crop-catalog-100.data';
+import { CROP_DIRECTORY_100, type CropDirectoryItem } from '../../core/data/crop-catalog-100.data';
 import { MarketPrice, MarketPriceService } from '../../core/market/market-price.service';
 import {
   buildAutoCalendarEvents,
@@ -96,6 +96,12 @@ export class MyPlantsComponent {
   protected readonly templates = PLANT_TEMPLATES;
   protected readonly all100Crops = CROP_DIRECTORY_100;
   protected readonly cropQuickSearch = signal('');
+  protected readonly cropDropdownOpen = signal(false);
+  protected readonly filtered100Crops = computed(() => {
+    const q = this.cropQuickSearch().trim().toLowerCase();
+    if (!q) return this.all100Crops;
+    return this.all100Crops.filter(c => `${c.id} ${c.nameGu} ${c.nameHi} ${c.nameEn}`.toLowerCase().includes(q));
+  });
   protected readonly searchText = signal('');
   protected readonly categoryFilter = signal<PlantCategory | 'all'>('all');
   protected readonly dialogOpen = signal(false);
@@ -313,16 +319,14 @@ export class MyPlantsComponent {
     this.dialogOpen.set(true);
   }
 
-  protected on100CropPicked(value: string): void {
+  protected on100CropSearchInput(value: string): void {
     this.cropQuickSearch.set(value);
-    const idMatch = /^(\d+)\./.exec(value.trim());
-    const found = idMatch
-      ? this.all100Crops.find(c => c.id === Number(idMatch[1]))
-      : this.all100Crops.find(c =>
-          c.nameGu.toLowerCase() === value.trim().toLowerCase()
-          || c.nameEn.toLowerCase() === value.trim().toLowerCase()
-        );
-    if (!found) return;
+    this.cropDropdownOpen.set(true);
+  }
+
+  protected pick100Crop(found: CropDirectoryItem): void {
+    this.cropDropdownOpen.set(false);
+    this.cropQuickSearch.set(this.txt(found.nameGu, found.nameHi, found.nameEn));
     const tpl = findPlantTemplate(found.key || found.nameEn);
     this.draft.cropKey = tpl.key;
     this.draft.name = this.txt(found.nameGu, found.nameHi, found.nameEn);
