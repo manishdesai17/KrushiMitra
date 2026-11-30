@@ -50,10 +50,34 @@ export class MarketPriceService {
     return this.http.get<MarketPrice[]>(this.apiUrl, { params }).pipe(
       map(items => this.normalizeAndSort(items)),
       catchError((error: HttpErrorResponse) => {
-        if (error.status !== 0) {
+        if (error.status !== 0 && error.status < 500 && error.status !== 404) {
           return throwError(() => error);
         }
         return this.fetchDirectlyFromMandiApi(commodity, state, district, market);
+      })
+    );
+  }
+
+  fetchLiveBoard(state = '', limit = 100): Observable<MarketPrice[]> {
+    let params = new HttpParams().set('limit', String(limit));
+    if (state.trim()) params = params.set('state', state.trim());
+
+    return this.http.get<DharunMandiResponse>(DHARUN_MANDI_ENDPOINT, { params }).pipe(
+      map(res => {
+        const mapped: MarketPrice[] = (res.data ?? []).map(item => ({
+          state: item.state ?? '',
+          district: item.district ?? '',
+          market: item.market ?? '',
+          commodity: item.commodity ?? '',
+          variety: item.variety || item.grade || '',
+          arrivalDate: item.date ?? '',
+          minPrice: item.min_price ?? null,
+          maxPrice: item.max_price ?? null,
+          modalPrice: item.modal_price ?? null,
+          reportedPrice: item.modal_price ?? null,
+          priceUnit: '₹ / quintal'
+        }));
+        return this.normalizeAndSort(mapped);
       })
     );
   }

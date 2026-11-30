@@ -48,10 +48,10 @@ import { CurrentWeather, DailyForecastDay, WeatherService } from './core/weather
 import { FarmerDataStorageService } from './core/storage/farmer-data-storage.service';
 import {
   CROP_GUIDES,
-  GOVT_SCHEMES,
-  SUPPORT_FAQS,
   type CropGuideItem,
-  type LocalizedText
+  type GovtSchemeItem,
+  type LocalizedText,
+  type SupportFaqItem
 } from './core/data/agriculture-catalog';
 import {
   cropAllDaysUpToCurrent,
@@ -68,13 +68,15 @@ import {
 import { MarketPrice, MarketPriceService } from './core/market/market-price.service';
 import type { CropScanReport } from './core/crops/plant-photo-scanner';
 import { PlantJourneyService } from './core/plants/plant-journey.service';
+import type { CropDirectoryItem } from './core/data/crop-catalog-100.data';
+import { CropDirectoryComponent } from './features/crops/crop-directory.component';
 import { CropGrowthIllustrationComponent } from './features/crops/crop-growth-illustration.component';
 import { CropScanReportComponent } from './features/crops/crop-scan-report.component';
 import { MyPlantsComponent } from './features/plants/my-plants.component';
 
 type Page = 'dashboard' | 'farms' | 'crops' | 'plants' | 'activities' | 'assistant' | 'farmers'
   | 'weather' | 'market' | 'crop-health' | 'reports' | 'profile' | 'crop-report'
-  | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide';
+  | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide' | 'crop-directory';
 type AreaUnit = 'એકર' | 'હેક્ટર';
 type ExpenseCategory = 'seed' | 'fertilizer' | 'pesticide' | 'labour' | 'irrigation' | 'equipment' | 'transport' | 'other';
 
@@ -160,6 +162,7 @@ interface ChatMessage {
     FormsModule,
     AuthScreenComponent,
     FarmerLocationFieldsComponent,
+    CropDirectoryComponent,
     CropGrowthIllustrationComponent,
     CropScanReportComponent,
     MyPlantsComponent,
@@ -284,22 +287,49 @@ export class App implements OnInit {
   protected readonly marketError = signal('');
   protected readonly marketCompareKeys = signal<string[]>([]);
   protected readonly marketCropChoices = [
-    { value: 'Cotton', gu: 'કપાસ', hi: 'कपास', en: 'Cotton', icon: '🌿' },
-    { value: 'Groundnut', gu: 'મગફળી', hi: 'मूँगफली', en: 'Groundnut', icon: '🥜' },
-    { value: 'Wheat', gu: 'ઘઉં', hi: 'गेहूँ', en: 'Wheat', icon: '🌾' },
-    { value: 'Paddy(Dhan)(Common)', gu: 'ડાંગર', hi: 'धान', en: 'Paddy (Rice)', icon: '🌾' },
-    { value: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔' },
-    { value: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅' },
-    { value: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅' },
-    { value: 'Cummin Seed(Jeera)', gu: 'જીરું', hi: 'जीरा', en: 'Cumin (Jeera)', icon: '🌱' },
-    { value: 'Castor Seed', gu: 'એરંડા', hi: 'अरंडी', en: 'Castor Seed', icon: '🌿' },
-    { value: 'Maize', gu: 'મકાઈ', hi: 'मक्का', en: 'Maize', icon: '🌽' },
-    { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️' },
-    { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆' },
-    { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘' },
-    { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼' },
-    { value: 'Garlic', gu: 'લસણ', hi: 'लहसुन', en: 'Garlic', icon: '🧄' }
+    { value: 'Cotton', gu: 'કપાસ', hi: 'कपास', en: 'Cotton', icon: '🌿', image: '/assets/images/crop-cotton.jpg' },
+    { value: 'Groundnut', gu: 'મગફળી', hi: 'मूँगफली', en: 'Groundnut', icon: '🥜', image: '/assets/images/crop-groundnut.jpg' },
+    { value: 'Wheat', gu: 'ઘઉં', hi: 'गेहूँ', en: 'Wheat', icon: '🌾', image: '/assets/images/crop-wheat.jpg' },
+    { value: 'Paddy(Dhan)(Common)', gu: 'ડાંગર', hi: 'धान', en: 'Paddy (Rice)', icon: '🌾', image: '/assets/images/crop-rice.jpg' },
+    { value: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔', image: '/assets/images/crop-vegetables.jpg' },
+    { value: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅', image: '/assets/images/crop-vegetables.jpg' },
+    { value: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅', image: '/assets/images/crop-vegetables.jpg' },
+    { value: 'Cummin Seed(Jeera)', gu: 'જીરું', hi: 'जीरा', en: 'Cumin (Jeera)', icon: '🌱', image: '/assets/images/crop-cumin.jpg' },
+    { value: 'Castor Seed', gu: 'એરંડા', hi: 'अरंडी', en: 'Castor Seed', icon: '🌿', image: '/assets/images/crop-castor.jpg' },
+    { value: 'Maize', gu: 'મકાઈ', hi: 'मक्का', en: 'Maize', icon: '🌽', image: '/assets/images/crop-maize.jpg' },
+    { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️', image: '/assets/images/crop-vegetables.jpg' },
+    { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆', image: '/assets/images/crop-vegetables.jpg' },
+    { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘', image: '/assets/images/crop-castor.jpg' },
+    { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼', image: '/assets/images/crop-cumin.jpg' },
+    { value: 'Garlic', gu: 'લસણ', hi: 'लहसुन', en: 'Garlic', icon: '🧄', image: '/assets/images/crop-vegetables.jpg' }
   ] as const;
+  protected readonly marketBoardPrices = signal<MarketPrice[]>([]);
+  protected readonly marketBoardLoading = signal(false);
+  protected readonly marketStockBoard = computed(() => {
+    const live = this.marketBoardPrices();
+    return this.marketCropChoices.map(crop => {
+      const searchKey = crop.value.split('(')[0].trim().toLowerCase();
+      const matches = live.filter(item => {
+        const comm = (item.commodity || '').toLowerCase();
+        return comm === crop.value.toLowerCase() || comm.includes(searchKey) || searchKey.includes(comm);
+      });
+      const best = matches[0] ?? null;
+      const modal = best ? (best.modalPrice ?? best.reportedPrice) : null;
+      return {
+        crop,
+        best,
+        modal,
+        min: best?.minPrice ?? null,
+        max: best?.maxPrice ?? null,
+        market: best?.market ?? '',
+        district: best?.district || best?.state || '',
+        date: best?.arrivalDate ?? '',
+        count: matches.length
+      };
+    });
+  });
+  protected readonly profilePakTemplates = CROP_GUIDES;
+  protected readonly profilePakKey = signal(CROP_GUIDES[0].id);
   protected readonly marketStateChoices = [
     'Gujarat', 'Maharashtra', 'Rajasthan', 'Madhya Pradesh', 'Uttar Pradesh',
     'Punjab', 'Haryana', 'Karnataka', 'Tamil Nadu', 'Andhra Pradesh',
@@ -314,8 +344,8 @@ export class App implements OnInit {
   protected readonly cropGalleryMode = signal<'milestones' | 'all'>('milestones');
   protected readonly cropHealthyNotice = signal('');
   protected readonly cropGuides = CROP_GUIDES;
-  protected readonly govtSchemes = GOVT_SCHEMES;
-  protected readonly supportFaqs = SUPPORT_FAQS;
+  protected readonly govtSchemes = signal<GovtSchemeItem[]>([]);
+  protected readonly supportFaqs = signal<SupportFaqItem[]>([]);
   protected readonly selectedHomeFarmName = signal('');
   protected readonly selectedGuideCropId = signal('cotton');
   protected readonly weatherForecast = signal<DailyForecastDay[]>([]);
@@ -628,10 +658,20 @@ export class App implements OnInit {
     this.activePage.set(page);
     this.mobileNavOpen.set(false);
     if (page === 'farmers') this.loadFarmers();
+    if ((page === 'schemes' || page === 'support') && this.govtSchemes().length === 0) {
+      import('./core/data/schemes-support.data').then(mod => {
+        this.govtSchemes.set(mod.GOVT_SCHEMES);
+        this.supportFaqs.set(mod.SUPPORT_FAQS);
+      });
+    }
+    if (page === 'weather' && !this.weather() && !this.weatherLoading()) {
+      this.requestWeather();
+    }
     if (page === 'market') {
       const farmer = this.auth.farmer();
       if (!this.marketState()) this.marketState.set(farmer?.state || 'Gujarat');
       if (!this.marketDistrict() && farmer?.district) this.marketDistrict.set(farmer.district);
+      if (this.marketBoardPrices().length === 0) this.loadMarketStockBoard();
       this.searchMarketPrices();
     }
   }
@@ -783,21 +823,71 @@ export class App implements OnInit {
     this.loadHomeMarketPrices();
   }
 
+  protected loadMarketStockBoard(): void {
+    this.marketBoardLoading.set(true);
+    const preferredState = this.auth.farmer()?.state?.trim() || 'Gujarat';
+    this.marketPriceService.fetchLiveBoard(preferredState, 100).subscribe({
+      next: statePrices => {
+        if (statePrices.length >= 12) {
+          this.marketBoardPrices.set(statePrices);
+          this.marketBoardLoading.set(false);
+          return;
+        }
+        this.marketPriceService.fetchLiveBoard('', 100).subscribe({
+          next: allPrices => {
+            this.marketBoardPrices.set([...statePrices, ...allPrices]);
+            this.marketBoardLoading.set(false);
+          },
+          error: () => {
+            this.marketBoardPrices.set(statePrices);
+            this.marketBoardLoading.set(false);
+          }
+        });
+      },
+      error: () => {
+        this.marketPriceService.fetchLiveBoard('', 100).subscribe({
+          next: allPrices => {
+            this.marketBoardPrices.set(allPrices);
+            this.marketBoardLoading.set(false);
+          },
+          error: () => {
+            this.marketBoardLoading.set(false);
+          }
+        });
+      }
+    });
+  }
+
   protected loadHomeMarketPrices(): void {
     const commodity = this.homeMarketCrop().trim();
     if (!commodity) return;
     this.homeMarketLoading.set(true);
     this.homeMarketError.set('');
     const farmer = this.auth.farmer();
-    this.marketPriceService.search(
-      commodity,
-      farmer?.state?.trim() || 'Gujarat',
-      farmer?.district?.trim() || '',
-      ''
-    ).subscribe({
+    const state = farmer?.state?.trim() || 'Gujarat';
+    const district = farmer?.district?.trim() || '';
+    this.marketPriceService.search(commodity, state, district, '').subscribe({
       next: prices => {
-        this.homeMarketPrices.set(this.sortPricesDescending(prices).slice(0, 4));
-        this.homeMarketLoading.set(false);
+        if (prices.length > 0) {
+          this.homeMarketPrices.set(this.sortPricesDescending(prices).slice(0, 4));
+          this.homeMarketLoading.set(false);
+          return;
+        }
+        if (district) {
+          this.marketPriceService.search(commodity, state, '', '').subscribe({
+            next: statePrices => {
+              if (statePrices.length > 0) {
+                this.homeMarketPrices.set(this.sortPricesDescending(statePrices).slice(0, 4));
+                this.homeMarketLoading.set(false);
+              } else {
+                this.fetchHomeMarketAllStates(commodity);
+              }
+            },
+            error: () => this.fetchHomeMarketAllStates(commodity)
+          });
+        } else {
+          this.fetchHomeMarketAllStates(commodity);
+        }
       },
       error: response => {
         this.homeMarketLoading.set(false);
@@ -809,6 +899,18 @@ export class App implements OnInit {
             : response.status === 502 || response.status === 503
               ? this.t('market.setupRequired')
               : this.t('market.fetchFailed'));
+      }
+    });
+  }
+
+  private fetchHomeMarketAllStates(commodity: string): void {
+    this.marketPriceService.search(commodity, '', '', '').subscribe({
+      next: allPrices => {
+        this.homeMarketPrices.set(this.sortPricesDescending(allPrices).slice(0, 4));
+        this.homeMarketLoading.set(false);
+      },
+      error: () => {
+        this.homeMarketLoading.set(false);
       }
     });
   }
@@ -825,15 +927,39 @@ export class App implements OnInit {
     this.marketError.set('');
     this.marketPrices.set([]);
     this.marketCompareKeys.set([]);
-    this.marketPriceService.search(
-      commodity,
-      this.marketState().trim(),
-      this.marketDistrict(),
-      this.marketName()
-    ).subscribe({
+    const state = this.marketState().trim();
+    const district = this.marketDistrict().trim();
+    const market = this.marketName().trim();
+    this.marketPriceService.search(commodity, state, district, market).subscribe({
       next: prices => {
-        this.marketPrices.set(this.sortPricesDescending(prices));
-        this.marketLoading.set(false);
+        if (prices.length > 0 || (!state && !district && !market)) {
+          this.marketPrices.set(this.sortPricesDescending(prices));
+          this.marketLoading.set(false);
+          return;
+        }
+        // Automatically widen to state-level or all-India if selected district/state has no report today
+        const nextState = district ? state : '';
+        this.marketPriceService.search(commodity, nextState, '', '').subscribe({
+          next: widerPrices => {
+            if (widerPrices.length > 0 || !nextState) {
+              this.marketPrices.set(this.sortPricesDescending(widerPrices));
+              this.marketLoading.set(false);
+            } else {
+              this.marketPriceService.search(commodity, '', '', '').subscribe({
+                next: indiaPrices => {
+                  this.marketPrices.set(this.sortPricesDescending(indiaPrices));
+                  this.marketLoading.set(false);
+                },
+                error: () => {
+                  this.marketLoading.set(false);
+                }
+              });
+            }
+          },
+          error: () => {
+            this.marketLoading.set(false);
+          }
+        });
       },
       error: response => {
         this.marketLoading.set(false);
@@ -910,8 +1036,105 @@ export class App implements OnInit {
     this.setPage('plants');
   }
 
+  protected addCropFromDirectory(item: CropDirectoryItem): void {
+    const farmer = this.auth.farmer();
+    const firstFarm = this.farms()[0];
+    const today = this.plantJourney.todayString();
+    const extras = this.profileExtras();
+    const cycleDays = 110;
+    const saved = this.plantJourney.savePlant({
+      cropKey: item.key,
+      name: this.txt(item.nameGu, item.nameHi, item.nameEn),
+      photoUrl: item.image,
+      category: item.category === 'cereal' ? 'cereal'
+        : item.category === 'oilseed' ? 'oilseed'
+        : item.category === 'vegetable' ? 'vegetable'
+        : item.category === 'spice' ? 'spice'
+        : item.category === 'fruit' ? 'fruit'
+        : item.key === 'cotton' ? 'fiber' : 'other',
+      farmName: firstFarm?.name ?? '',
+      landArea: firstFarm?.area || 1,
+      areaUnit: firstFarm?.unit ?? 'એકર',
+      sowingDate: today,
+      plantingMethod: 'Line Sowing',
+      soilType: firstFarm?.soil || extras.soil || '',
+      irrigationType: firstFarm?.irrigation || extras.irrigation || '',
+      village: firstFarm?.village || farmer?.village || '',
+      district: farmer?.district || '',
+      state: farmer?.state || 'Gujarat',
+      farmDetails: '',
+      expectedHarvestDate: cropDateForDay(today, cycleDays),
+      cycleDays,
+      healthStatus: 'healthy',
+      photos: [{
+        id: Date.now(),
+        date: today,
+        stageLabel: this.txt('વાવણી / શરૂઆત', 'बुवाई / शुरुआत', 'Initial Sowing'),
+        note: this.txt('100 પાક યાદીમાંથી ઉમેરેલ', '100 फसल सूची से जोड़ा गया', 'Added from 100 Crops Directory'),
+        imageDataUrl: item.image
+      }],
+      completedTaskKeys: {},
+      calendarEvents: [],
+      diseaseHistory: []
+    });
+    this.plantJourney.selectedPlantId.set(saved.id);
+    this.setPage('plants');
+  }
+
   protected deletePlantFromDashboard(id: number): void {
+    const plant = this.plantJourney.plants().find(p => p.id === id);
+    const name = plant?.name ?? '';
+    const msg = this.txt(
+      `શું તમે "${name}" પાકને દૂર કરવા માગો છો?`,
+      `क्या आप "${name}" फसल को हटाना चाहते हैं?`,
+      `Remove "${name}"?`
+    );
+    if (!confirm(msg)) return;
     this.plantJourney.deletePlant(id);
+  }
+
+  protected addPakFromProfile(): void {
+    const guide = this.cropGuides.find(g => g.id === this.profilePakKey()) ?? this.cropGuides[0];
+    const farmer = this.auth.farmer();
+    const firstFarm = this.farms()[0];
+    const today = this.plantJourney.todayString();
+    const extras = this.profileExtras();
+    const plantName = this.loc(guide.name);
+    const cycleDays = 110;
+    this.plantJourney.savePlant({
+      cropKey: guide.id,
+      name: plantName,
+      photoUrl: guide.image,
+      category: 'other',
+      farmName: firstFarm?.name ?? '',
+      landArea: firstFarm?.area || 1,
+      areaUnit: firstFarm?.unit ?? 'એકર',
+      sowingDate: today,
+      plantingMethod: 'Line Sowing',
+      soilType: firstFarm?.soil || extras.soil || '',
+      irrigationType: firstFarm?.irrigation || extras.irrigation || '',
+      village: firstFarm?.village || farmer?.village || '',
+      district: farmer?.district || '',
+      state: farmer?.state || 'Gujarat',
+      farmDetails: '',
+      expectedHarvestDate: cropDateForDay(today, cycleDays),
+      cycleDays,
+      healthStatus: 'healthy',
+      photos: [{
+        id: Date.now(),
+        date: today,
+        stageLabel: this.txt('વાવણી / શરૂઆત', 'बुवाई / शुरुआत', 'Initial Sowing'),
+        note: this.txt('પ્રોફાઇલમાંથી ઉમેરેલ પાક', 'प्रोफ़ाइल से जोड़ी गई फसल', 'Added from Profile'),
+        imageDataUrl: guide.image
+      }],
+      completedTaskKeys: {},
+      calendarEvents: [],
+      diseaseHistory: []
+    });
+  }
+
+  protected removePakFromProfile(id: number): void {
+    this.deletePlantFromDashboard(id);
   }
 
   protected startEditProfile(): void {
@@ -1057,15 +1280,38 @@ export class App implements OnInit {
   }
 
   protected requestWeather(): void {
-    if (!navigator.geolocation) {
-      this.weatherError.set(this.t('weather.locationUnavailable'));
-      return;
-    }
     this.weatherLoading.set(true);
     this.weatherError.set('');
+    if (!navigator.geolocation) {
+      this.loadWeatherByFarmerLocation();
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       position => this.weatherService.forecast7Day(position.coords.latitude, position.coords.longitude)
         .subscribe({
+          next: forecast => {
+            this.weather.set(forecast.current);
+            this.weatherForecast.set(forecast.daily);
+            this.weatherLoading.set(false);
+          },
+          error: () => this.loadWeatherByFarmerLocation()
+        }),
+      () => this.loadWeatherByFarmerLocation(),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+    );
+  }
+
+  private loadWeatherByFarmerLocation(): void {
+    const farmer = this.auth.farmer();
+    const query = [farmer?.village, farmer?.district, farmer?.state || 'Gujarat'].filter(Boolean).join(', ') || 'Gujarat';
+    this.weatherService.geocodeLocation(query).subscribe({
+      next: loc => {
+        if (!loc) {
+          this.weatherLoading.set(false);
+          this.weatherError.set(this.t('weather.locationUnavailable'));
+          return;
+        }
+        this.weatherService.forecast7Day(loc.latitude, loc.longitude).subscribe({
           next: forecast => {
             this.weather.set(forecast.current);
             this.weatherForecast.set(forecast.daily);
@@ -1075,17 +1321,13 @@ export class App implements OnInit {
             this.weatherLoading.set(false);
             this.weatherError.set(this.t('weather.fetchFailed'));
           }
-        }),
-      error => {
-        this.weatherLoading.set(false);
-        this.weatherError.set(error.code === error.PERMISSION_DENIED
-          ? this.t('weather.locationDenied')
-          : error.code === error.TIMEOUT
-            ? this.t('weather.locationTimeout')
-            : this.t('weather.locationUnavailable'));
+        });
       },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
-    );
+      error: () => {
+        this.weatherLoading.set(false);
+        this.weatherError.set(this.t('weather.fetchFailed'));
+      }
+    });
   }
 
   protected openCropHealthAssistant(form: NgForm): void {
@@ -1310,6 +1552,19 @@ export class App implements OnInit {
     this.chatDraft.set('');
     this.assistantLoading.set(true);
 
+    const handleOfflineReply = () => {
+      import('./core/assistant/offline-farming-advisor').then(mod => {
+        const fallback = mod.buildSmartFarmingReply(text, this.language.language(), !!this.selectedImage());
+        const reply: ChatMessage = { role: 'assistant', text: fallback };
+        const updated = [...this.messages(), reply];
+        this.messages.set(updated);
+        this.farmerStorage.write('km-chat', updated);
+        this.assistantLoading.set(false);
+        this.removeSelectedImage();
+        if (this.autoSpeak()) this.speakText(fallback);
+      });
+    };
+
     const send = (conversationId: number) => {
       this.assistant.send(conversationId, text, this.language.language(), this.selectedImage() ?? undefined).subscribe({
         next: response => {
@@ -1322,13 +1577,7 @@ export class App implements OnInit {
           this.loadConversations();
           if (this.autoSpeak()) this.speakText(response.content);
         },
-        error: () => {
-          const reply: ChatMessage = { role: 'assistant', text: this.t('assistant.safeFollowup') };
-          const updated = [...this.messages(), reply];
-          this.messages.set(updated);
-          this.farmerStorage.write('km-chat', updated);
-          this.assistantLoading.set(false);
-        }
+        error: () => handleOfflineReply()
       });
     };
 
@@ -1342,13 +1591,7 @@ export class App implements OnInit {
         this.selectedConversationId.set(conversation.conversationId);
         send(conversation.conversationId);
       },
-      error: () => {
-        const reply: ChatMessage = { role: 'assistant', text: this.t('assistant.safeFollowup') };
-        const updated = [...this.messages(), reply];
-        this.messages.set(updated);
-        this.farmerStorage.write('km-chat', updated);
-        this.assistantLoading.set(false);
-      }
+      error: () => handleOfflineReply()
     });
   }
 

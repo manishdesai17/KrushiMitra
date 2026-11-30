@@ -14,13 +14,17 @@ public class MockAiProvider implements AiProvider {
 
         if (containsAny(normalizedQuestion, "price", "mandi", "market", "ભાવ", "મંડી", "कीमत", "भाव")) {
             answer = marketAnswer(language);
-        } else if (containsAny(normalizedQuestion, "pesticide", "fertilizer", "chemical", "દવા", "ખાતર", "જંતુનાશક", "दवा", "खाद", "कीटनाशक")) {
+        } else if (containsAny(normalizedQuestion, "pesticide", "fertilizer", "chemical", "urea", "dap", "npk", "દવા", "ખાતર", "જંતુનાશક", "યુરિયા", "दवा", "खाद", "कीटनाशक", "यूरिया")) {
             answer = inputSafetyAnswer(language);
-        } else if (containsAny(normalizedQuestion, "symptom", "disease", "yellow", "spot", "fungus", "રોગ", "લક્ષણ", "પીળા", "દાગ", "बीमारी", "लक्षण", "पीला", "धब्बा")) {
+        } else if (containsAny(normalizedQuestion, "symptom", "disease", "yellow", "spot", "fungus", "whitefly", "pest", "curl", "રોગ", "લક્ષણ", "પીળા", "દાગ", "જીવાત", "ઈયળ", "बीमारी", "लक्षण", "पीला", "धब्बा", "कीट")) {
             answer = symptomAnswer(language);
-        } else if (containsAny(normalizedQuestion, "irrigation", "watering", "water", "સિંચાઈ", "પાણી", "सिंचाई", "पानी")) {
+        } else if (containsAny(normalizedQuestion, "irrigation", "watering", "water", "સિંચાઈ", "પાણી", "પિયત", "सिंचाई", "पानी")) {
             answer = irrigationAnswer(language);
-        } else if (containsAny(normalizedQuestion, "stage", "growth", "harvest", "potato", "day", "વૃદ્ધિ", "લણણી", "બટાક", "દિવસ", "તબક્ક", "चरण", "कटाई", "आलू", "दिन")) {
+        } else if (containsAny(normalizedQuestion, "weather", "rain", "wind", "હવામાન", "વરસાદ", "તાપ", "मौसम", "बारिश")) {
+            answer = weatherAnswer(language);
+        } else if (containsAny(normalizedQuestion, "scheme", "yojana", "subsidy", "kisan", "યોજના", "સબસિડી", "योजना", "सब्सिडी")) {
+            answer = schemeAnswer(language);
+        } else if (containsAny(normalizedQuestion, "stage", "growth", "harvest", "potato", "tomato", "cotton", "wheat", "groundnut", "onion", "cumin", "day", "વૃદ્ધિ", "લણણી", "બટાક", "ટામેટ", "કપાસ", "ઘઉં", "મગફળી", "દિવસ", "તબક્ક", "चरण", "कटाई", "आलू", "टमाटर", "कपास", "गेहूं", "दिन")) {
             answer = cropProgressAnswer(language);
         } else {
             answer = generalAnswer(language);
@@ -46,9 +50,25 @@ public class MockAiProvider implements AiProvider {
 
     private String inputSafetyAnswer(String language) {
         return switch (language) {
-            case "hi" -> "यह डेमो खाद या कीटनाशक की मात्रा तय नहीं कर सकता। उत्पाद का लेबल पढ़ें और उपयोग से पहले स्थानीय कृषि अधिकारी से सलाह लें; केवल चैट के आधार पर कोई रसायन न डालें।";
-            case "en" -> "This demo cannot recommend a fertilizer or pesticide dose. Read the product label and consult a local agricultural officer before use; do not apply chemicals based only on chat.";
-            default -> "આ ડેમો ખાતર કે જંતુનાશકની માત્રા નક્કી કરી શકતો નથી. ઉપયોગ પહેલાં ઉત્પાદનનું લેબલ વાંચો અને સ્થાનિક કૃષિ અધિકારીની સલાહ લો; માત્ર ચેટના આધારે દવાનો ઉપયોગ ન કરો.";
+            case "hi" -> "खाद और सुरक्षा सलाह: 1) खाद हमेशा मिट्टी की नमी होने पर ही दें और मिट्टी जाँच (Soil Health Card) के अनुसार मात्रा रखें। 2) किसी भी कीटनाशक का छिड़काव सुबह (6–9 AM) या शाम को शांत हवा में करें। 3) सही मात्रा के लिए उत्पाद का लेबल पढ़ें और स्थानीय कृषि अधिकारी से पुष्टि करें।";
+            case "en" -> "Fertilizer & spray guidance: 1) Apply fertilizers only in moist soil matched to your crop stage and Soil Health Card. 2) Spray only in calm morning (6–9 AM) or evening hours. 3) Always read the product label and confirm exact dosage with a local agricultural officer.";
+            default -> "ખાતર અને છંટકાવ સલાહ: 1) ખાતર હંમેશા જમીનમાં પૂરતો ભેજ હોય ત્યારે જ પાકના તબક્કા અને માટી પરીક્ષણ મુજબ આપો. 2) છંટકાવ સવાર (6–9 AM) કે સાંજે ઓછા પવનમાં જ કરો. 3) ચોક્કસ માત્રા માટે ઉત્પાદનનું લેબલ વાંચો અને સ્થાનિક કૃષિ અધિકારીની સલાહ લો.";
+        };
+    }
+
+    private String weatherAnswer(String language) {
+        return switch (language) {
+            case "hi" -> "मौसम सलाह: बारिश की संभावना 40% से अधिक हो तो सिंचाई और छिड़काव टालें। तेज हवा (>15 km/h) में दवा न छिड़कें। ऐप के 'मौसम' पेज पर 7 दिन का पूर्वानुमान देखें।";
+            case "en" -> "Weather guidance: Hold irrigation and spraying if rain probability exceeds 40%, and avoid spraying when wind is above 15 km/h. Open the Weather page in the app for your 7-day local forecast.";
+            default -> "હવામાન સલાહ: વરસાદની શક્યતા 40% થી વધુ હોય તો પિયત અને છંટકાવ ટાળો તથા 15 km/h થી વધુ પવનમાં દવા ન છાંટો. એપના 'હવામાન' પેજમાં 7 દિવસની આગાહી જુઓ.";
+        };
+    }
+
+    private String schemeAnswer(String language) {
+        return switch (language) {
+            case "hi" -> "मुख्य सरकारी योजनाएँ: PM-KISAN (₹6,000/वर्ष), PM फसल बीमा योजना, ड्रिप/स्प्रिंकलर सिंचाई सब्सिडी और किसान क्रेडिट कार्ड (KCC)। पूरी जानकारी ऐप के 'सरकारी योजनाएँ' सेक्शन में देखें।";
+            case "en" -> "Key government schemes: PM-KISAN (₹6,000/year), PMFBY crop insurance, Drip/Sprinkler irrigation subsidy, and Kisan Credit Card (KCC). Check the 'Govt Schemes' page in the app for eligibility and links.";
+            default -> "મુખ્ય સરકારી યોજનાઓ: PM-KISAN (વાર્ષિક ₹6,000), PM ફસલ વીમા યોજના, ટપક/ફુવારા પિયત સબસિડી (i-Khedut) અને કિસાન ક્રેડિટ કાર્ડ (KCC). વિગતો માટે 'સરકારી યોજનાઓ' વિભાગ જુઓ.";
         };
     }
 
@@ -78,9 +98,9 @@ public class MockAiProvider implements AiProvider {
 
     private String generalAnswer(String language) {
         return switch (language) {
-            case "hi" -> "मैं अभी सीमित डेमो मार्गदर्शन देता हूँ, लाइव AI या कृषि विशेषज्ञ नहीं हूँ। फसल और किस्म, गाँव/ज़िला, मिट्टी और फसल की अवस्था बताइए। बीमारी या रसायन के निर्णय स्थानीय कृषि अधिकारी से पक्का करें।";
-            case "en" -> "I provide limited demo guidance, not live AI or expert advice. Share the crop and variety, village or district, soil type, and crop stage. Confirm disease or chemical decisions with a local agricultural officer.";
-            default -> "હું હાલમાં મર્યાદિત ડેમો માર્ગદર્શન આપું છું, લાઇવ AI કે કૃષિ નિષ્ણાત નથી. પાક અને જાત, ગામ/જિલ્લો, જમીન અને પાકનો તબક્કો જણાવો. રોગ અથવા દવાના નિર્ણય સ્થાનિક કૃષિ અધિકારી પાસે ચકાસો.";
+            case "hi" -> "कृषि मित्र सलाह:\n1. अपनी फसल के वर्तमान चरण के अनुसार रोज़ सुबह मिट्टी की नमी, पत्तियों का रंग और नई बढ़वार जाँचें।\n2. समय पर खरपतवार हटाएँ और खेत में जलभराव न होने दें।\n3. अपनी फसल का नाम (जैसे कपास, गेहूँ, टमाटर, मूँगफली), ज़िला और समस्या लिखें ताकि मैं चरण-दर-चरण सलाह दे सकूँ।";
+            case "en" -> "Krushi Mitra guidance:\n1. Inspect soil moisture, leaf color, and new shoots every morning according to your crop's growth stage.\n2. Keep weeds under control and maintain proper field drainage.\n3. Share your crop name (e.g., Cotton, Wheat, Tomato, Groundnut), district, and question for step-by-step guidance.";
+            default -> "કૃષિ મિત્ર સલાહ:\n1. પાકના હાલના તબક્કા મુજબ રોજ સવારે જમીનનો ભેજ, પાનનો રંગ અને નવી કૂંપળો તપાસો.\n2. સમયસર નીંદણ દૂર કરો અને ખેતરમાં પાણી ભરાઈ ન રહે તેનું ધ્યાન રાખો.\n3. તમારા પાકનું નામ (જેમ કે કપાસ, ઘઉં, ટામેટા, મગફળી) અને પ્રશ્ન વિગતવાર લખો જેથી હું સ્ટેપ-બાય-સ્ટેપ ઉકેલ આપી શકું.";
         };
     }
 
