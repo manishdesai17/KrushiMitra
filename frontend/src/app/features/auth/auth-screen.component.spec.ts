@@ -41,6 +41,7 @@ describe('AuthScreenComponent', () => {
     setInput('input[name="fullName"]', 'Test Farmer');
     setInput('input[name="mobileNumber"]', '9876543210');
     setInput('input[name="password"]', 'password123');
+    setInput('input[name="confirmPassword"]', 'password123');
     setInput('.location-fields .auth-field:nth-child(2) input', 'Banaskantha');
     setInput('.location-fields .auth-field:nth-child(3) input', 'Dhanera');
     setInput('.location-fields .auth-field:nth-child(4) input', 'Vasan');

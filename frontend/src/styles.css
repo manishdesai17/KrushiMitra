@@ -303,6 +303,130 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .crop-draft-preview span { color: #15803d; font-weight: 700; }
 .notifications-modal { width: min(100%, 600px); }
 
+/* Home Voice Orb + 3 Quick Actions + Farm/Weather Strip + Circular Crop Strip */
+.km-voice-spotlight { display: grid; justify-items: center; gap: 6px; padding: 18px 16px; background: linear-gradient(155deg, #f0faf1 0%, #ffffff 70%); border: 1px solid #d5ebd8; border-radius: 22px; box-shadow: 0 8px 24px rgba(17, 68, 35, 0.06); text-align: center; }
+.km-voice-orb { position: relative; width: 82px; height: 82px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; }
+.km-voice-orb-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(22, 163, 74, 0.28); animation: recording-pulse 1.8s ease-in-out infinite; }
+.km-voice-orb-core { width: 66px; height: 66px; display: grid; place-items: center; color: #ffffff; background: linear-gradient(145deg, #16a34a, #15803d); border-radius: 50%; box-shadow: 0 10px 24px rgba(21, 128, 61, 0.34); transition: transform .15s ease; }
+.km-voice-orb:hover .km-voice-orb-core { transform: scale(1.06); }
+.km-voice-spotlight > strong { color: #14532d; font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.km-voice-spotlight > small { color: #546c59; font-size: 12px; }
+.km-trio-actions { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.km-trio-card { display: grid; justify-items: center; gap: 8px; padding: 12px 6px; background: #ffffff; border: 1px solid #e1ece3; border-radius: 16px; box-shadow: 0 4px 12px rgba(17, 58, 33, 0.04); cursor: pointer; transition: transform .14s ease; }
+.km-trio-card:hover { transform: translateY(-2px); }
+.km-trio-icon { font-size: 24px; line-height: 1; }
+.km-trio-pill { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #ffffff; white-space: nowrap; }
+.km-trio-card.snap .km-trio-pill { background: #eab308; color: #422006; }
+.km-trio-card.market .km-trio-pill { background: #ea580c; }
+.km-trio-card.chat .km-trio-pill { background: #16a34a; }
+
+.km-farm-weather-bar { display: grid; gap: 10px; }
+.km-farm-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.km-farm-pills::-webkit-scrollbar { display: none; }
+.km-farm-pill { padding: 7px 14px; color: #36503d; background: #ffffff; border: 1px solid #dbe8dd; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.km-farm-pill.active { color: #ffffff; background: #15803d; border-color: #15803d; }
+.km-farm-pill.add { color: #15803d; background: #edf8ee; border-style: dashed; }
+.km-weather-glass-card { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; color: #143620; background: linear-gradient(120deg, #e0f2fe 0%, #f0f9ff 60%, #fef9c3 100%); border: 1px solid #bae6fd; border-radius: 18px; text-align: left; cursor: pointer; }
+.km-weather-left { display: grid; gap: 3px; }
+.km-weather-left small { color: #0369a1; font-size: 11px; font-weight: 700; }
+.km-weather-left strong { color: #0c4a6e; font-size: 16px; font-weight: 800; }
+.km-weather-left span { color: #335c75; font-size: 11px; }
+.km-weather-sun { font-size: 34px; line-height: 1; }
+
+.km-explore-crops { display: grid; gap: 10px; padding: 16px; background: #ffffff; border: 1px solid #e1ece3; border-radius: 20px; box-shadow: 0 6px 20px rgba(17, 58, 33, 0.05); }
+.km-crop-photo-strip { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
+.km-crop-photo-strip::-webkit-scrollbar { display: none; }
+.guide-strip { margin-bottom: 18px; }
+.km-crop-photo-item { flex: 0 0 auto; display: grid; justify-items: center; gap: 6px; padding: 4px 6px; background: transparent; border: 0; cursor: pointer; }
+.km-crop-circle { width: 68px; height: 68px; overflow: hidden; border-radius: 50%; border: 2.5px solid #d5ebd8; box-shadow: 0 4px 12px rgba(17, 58, 33, 0.1); transition: transform .15s ease, border-color .15s ease; }
+.km-crop-photo-item:hover .km-crop-circle,
+.km-crop-photo-item.active .km-crop-circle { transform: scale(1.06); border-color: #15803d; }
+.km-crop-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.km-crop-photo-item strong { color: #1f3c26; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* PlantGuard-style Disease Scanner HUD */
+.scanner-hud-box { display: grid; gap: 12px; margin-bottom: 18px; }
+.scanner-actions-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.scanner-viewport { position: relative; max-width: 380px; border-radius: 18px; overflow: hidden; border: 2px solid #15803d; box-shadow: 0 12px 30px rgba(17, 58, 33, 0.18); }
+.scanner-viewport img { width: 100%; max-height: 290px; object-fit: cover; display: block; }
+.scanner-reticle { position: absolute; inset: 14px; display: grid; place-items: end center; padding-bottom: 12px; border: 2px dashed rgba(56, 189, 248, 0.9); border-radius: 12px; pointer-events: none; background: radial-gradient(circle, transparent 45%, rgba(12, 74, 110, 0.24) 100%); }
+.scanner-viewport.scanning .scanner-reticle { animation: recording-pulse 1s ease-in-out infinite; border-color: #22d3ee; }
+.scanner-reticle span { padding: 4px 12px; color: #ffffff; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px); border-radius: 999px; font-size: 12px; font-weight: 700; }
+.scanner-clear-btn { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; display: grid; place-items: center; color: #fff; background: rgba(15, 23, 42, 0.76); border: 0; border-radius: 50%; cursor: pointer; }
+.scan-result-card { display: grid; gap: 10px; margin-top: 18px; padding: 16px; background: #f3fbf4; border: 1.5px solid #9dd4a5; border-radius: 16px; }
+.scan-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #14532d; }
+.scan-result-card p { margin: 0; color: #1f3c26; font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; }
+
+/* 7-Day Weather & Farming Advice */
+.weather-advice-panel, .forecast-7day-panel { max-width: 720px; margin: 16px auto 0; padding: 20px; }
+.weather-advice-panel h2, .forecast-7day-panel h2 { margin: 0 0 12px; color: #14532d; font-family: var(--font-display); font-size: 18px; }
+.weather-advice-list { display: grid; gap: 8px; }
+.weather-advice-pill { display: flex; align-items: center; gap: 10px; padding: 11px 14px; background: #effaf0; border: 1px solid #c7e6cb; border-radius: 12px; }
+.weather-advice-pill.warn { background: #fff7ed; border-color: #fed7aa; }
+.weather-advice-pill p { margin: 0; color: #1f3c26; font-size: 13px; font-weight: 600; }
+.forecast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.forecast-day-card { display: grid; gap: 5px; padding: 12px; background: #f8fcf8; border: 1px solid #dfebe1; border-radius: 14px; text-align: center; }
+.forecast-day-card > strong { color: #14532d; font-size: 12px; }
+.forecast-day-card > span { color: #4f6454; font-size: 11px; }
+.forecast-temps { color: #143620; font-size: 14px; }
+.forecast-rain { color: #0369a1; font-size: 11px; font-weight: 650; }
+
+/* Best Mandi Banner */
+.best-mandi-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 14px 18px; background: linear-gradient(135deg, #ecfdf5, #fefce8); border: 1.5px solid #86efac; border-radius: 16px; }
+.best-mandi-banner > div { display: grid; gap: 3px; }
+.best-mandi-banner small { color: #15803d; font-size: 11px; font-weight: 700; }
+.best-mandi-banner strong { color: #143620; font-size: 16px; font-weight: 800; }
+.best-mandi-banner span { color: #546958; font-size: 11px; }
+.best-mandi-price { text-align: right; }
+.best-mandi-price strong { color: #15803d; font-size: 22px; }
+
+/* Crop Guide, Guidance, Expenses, Schemes, Support */
+.guide-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.guide-hero-card { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 18px; background: #ffffff; border: 1px solid #dfebe1; border-radius: 20px; }
+.guide-hero-card img { width: 120px; height: 120px; border-radius: 18px; object-fit: cover; flex: 0 0 120px; }
+.guide-hero-card h2 { margin: 0 0 6px; color: #14532d; font-family: var(--font-display); }
+.guide-hero-card p { margin: 0 0 12px; color: #4f6454; font-size: 13px; line-height: 1.55; }
+.guide-info-card { display: grid; gap: 6px; padding: 16px; background: #ffffff; border: 1px solid #dfebe1; border-radius: 16px; }
+.guide-info-card.warn { background: #fffbeb; border-color: #fde68a; }
+.guide-info-card strong { color: #14532d; font-size: 13px; }
+.guide-info-card p { margin: 0; color: #364e3d; font-size: 13px; line-height: 1.6; }
+
+.expense-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+.profit-positive strong { color: #15803d !important; }
+.profit-negative strong { color: #b91c1c !important; }
+.expense-forms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.expense-form-card { padding: 18px; }
+.expense-form-card h2 { margin: 0 0 14px; color: #14532d; font-family: var(--font-display); font-size: 17px; }
+.crop-profit-list { display: grid; gap: 8px; padding-bottom: 14px; }
+.crop-profit-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: #f8fcf8; border: 1px solid #dfebe1; border-radius: 14px; }
+.crop-profit-row > div { display: grid; gap: 3px; }
+.crop-profit-row small { color: #5b7060; font-size: 11px; }
+.profit-pos { color: #15803d; font-size: 15px; }
+.profit-neg { color: #b91c1c; font-size: 15px; }
+
+.schemes-list { display: grid; gap: 14px; }
+.scheme-card { display: grid; gap: 12px; padding: 20px; }
+.scheme-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.scheme-head h2 { margin: 0; color: #14532d; font-family: var(--font-display); font-size: 18px; }
+.scheme-head span { padding: 3px 10px; color: #15803d; background: #edf8ee; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.scheme-body p { margin: 0 0 6px; color: #364e3d; font-size: 13px; line-height: 1.55; }
+.scheme-link { width: fit-content; text-decoration: none; }
+
+.support-helpline-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 20px; margin-bottom: 16px; }
+.support-helpline-card a { text-decoration: none; }
+.support-helpline-card p { margin: 4px 0 0; color: #546958; font-size: 13px; }
+.faq-panel, .feedback-panel { display: grid; gap: 12px; padding: 20px; margin-bottom: 16px; }
+.faq-panel h2, .feedback-panel h2 { margin: 0; color: #14532d; font-family: var(--font-display); font-size: 18px; }
+.faq-item { border: 1px solid #e1ece3; border-radius: 14px; overflow: hidden; }
+.faq-item button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; color: #143620; background: #f8fcf8; border: 0; text-align: left; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.faq-item p { margin: 0; padding: 12px 16px; color: #364e3d; font-size: 13px; line-height: 1.6; border-top: 1px solid #e6efe7; }
+.feedback-panel textarea { width: 100%; padding: 12px; border: 1.5px solid #dbe8dd; border-radius: 14px; font-size: 14px; }
+
+@media (max-width: 780px) {
+	.guide-detail-grid, .expense-forms-grid, .expense-summary-grid { grid-template-columns: 1fr; }
+	.guide-hero-card { flex-direction: column; align-items: flex-start; }
+}
+
 @media (max-width: 640px) {
 	.crop-condition-grid { grid-template-columns: 1fr; }
 	.crop-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

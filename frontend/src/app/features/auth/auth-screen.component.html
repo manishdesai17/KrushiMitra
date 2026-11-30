@@ -67,7 +67,35 @@
         </span>
       </label>
 
+      @if (mode() === 'login') {
+        <div class="auth-forgot-row">
+          <button type="button" class="forgot-link-btn" (click)="toggleForgotPassword()">{{ t('auth.forgotPassword') }}</button>
+        </div>
+        @if (forgotOpen()) {
+          <div class="forgot-box">
+            <p>{{ t('auth.forgotHint') }}</p>
+            <div class="forgot-inline">
+              <input [ngModel]="forgotMobile()" (ngModelChange)="forgotMobile.set($event)" name="forgotMobile" type="tel" maxlength="10" inputmode="numeric" placeholder="9876543210">
+              <button type="button" (click)="submitForgotPassword()">{{ t('auth.forgotAction') }}</button>
+            </div>
+            @if (forgotSent()) {
+              <small class="forgot-confirmed">{{ t('auth.forgotConfirmed') }}</small>
+            }
+          </div>
+        }
+      }
+
       @if (mode() === 'register') {
+        <label class="auth-field">
+          <span>{{ t('auth.confirmPassword') }}</span>
+          <span class="input-shell">
+            <svg lucideLockKeyhole [size]="18"></svg>
+            <input [(ngModel)]="draft.confirmPassword" name="confirmPassword" [type]="showPassword() ? 'text' : 'password'" required minlength="8" maxlength="72" autocomplete="new-password" [placeholder]="t('auth.confirmPasswordPlaceholder')">
+          </span>
+        </label>
+        @if (passwordsMismatch()) {
+          <p class="auth-error">{{ t('auth.passwordMismatch') }}</p>
+        }
         <app-farmer-location-fields [ngModel]="locationDraft()" (ngModelChange)="locationDraft.set($event)" name="location" listIdPrefix="auth-location" />
         <div class="registration-ai-notice">
           <p>{{ t('auth.aiNotice') }}</p>
@@ -80,7 +108,7 @@
 
       @if (error()) { <p class="auth-error" role="alert">{{ error() }}</p> }
 
-      <button class="auth-submit" type="submit" [disabled]="authForm.invalid || loading()">
+      <button class="auth-submit" type="submit" [disabled]="authForm.invalid || passwordsMismatch() || loading()">
         <span>{{ loading() ? t('auth.pleaseWait') : mode() === 'login' ? t('auth.signIn') : t('auth.createAccount') }}</span>
         @if (!loading()) { <svg lucideArrowRight [size]="17"></svg> }
       </button>

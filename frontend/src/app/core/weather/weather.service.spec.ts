@@ -39,4 +39,28 @@ describe('WeatherService', () => {
     });
     http.verify();
   });
+
+  it('requests a 7-day forecast with rain probabilities', () => {
+    const service = TestBed.inject(WeatherService);
+    const http = TestBed.inject(HttpTestingController);
+    let result: { daily: { rainProbability: number }[] } | undefined;
+
+    service.forecast7Day(24.17, 72.43).subscribe(value => result = value);
+    const request = http.expectOne(request => request.url.startsWith('https://api.open-meteo.com/v1/forecast'));
+    expect(request.request.params.get('forecast_days')).toBe('7');
+    request.flush({
+      current: { temperature_2m: 31, apparent_temperature: 34, relative_humidity_2m: 45, weather_code: 2, wind_speed_10m: 12 },
+      daily: {
+        time: ['2026-11-30'],
+        temperature_2m_max: [33],
+        temperature_2m_min: [18],
+        precipitation_probability_max: [65],
+        precipitation_sum: [4.2],
+        weather_code: [61]
+      }
+    });
+
+    expect(result?.daily[0]?.rainProbability).toBe(65);
+    http.verify();
+  });
 });

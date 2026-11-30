@@ -44,8 +44,15 @@ import { FarmerLocation, FarmerLocationFieldsComponent } from './features/auth/f
 import { AiConversation, AssistantService } from './core/assistant/assistant.service';
 import { SpeechService } from './core/assistant/speech.service';
 import { AppConfigService } from './core/config/app-config.service';
-import { CurrentWeather, WeatherService } from './core/weather/weather.service';
+import { CurrentWeather, DailyForecastDay, WeatherService } from './core/weather/weather.service';
 import { FarmerDataStorageService } from './core/storage/farmer-data-storage.service';
+import {
+  CROP_GUIDES,
+  GOVT_SCHEMES,
+  SUPPORT_FAQS,
+  type CropGuideItem,
+  type LocalizedText
+} from './core/data/agriculture-catalog';
 import {
   cropAllDaysUpToCurrent,
   cropDailyNeed,
@@ -62,8 +69,10 @@ import { MarketPrice, MarketPriceService } from './core/market/market-price.serv
 import { CropGrowthIllustrationComponent } from './features/crops/crop-growth-illustration.component';
 
 type Page = 'dashboard' | 'farms' | 'crops' | 'activities' | 'assistant' | 'farmers'
-  | 'weather' | 'market' | 'crop-health' | 'reports' | 'profile' | 'crop-report';
+  | 'weather' | 'market' | 'crop-health' | 'reports' | 'profile' | 'crop-report'
+  | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide';
 type AreaUnit = 'એકર' | 'હેક્ટર';
+type ExpenseCategory = 'seed' | 'fertilizer' | 'pesticide' | 'labour' | 'irrigation' | 'equipment' | 'transport' | 'other';
 
 interface FarmRecord {
   id: number;
@@ -73,6 +82,7 @@ interface FarmRecord {
   unit: AreaUnit;
   soil: string;
   irrigation: string;
+  waterAvailability?: string;
 }
 
 interface CropRecord {
@@ -82,7 +92,27 @@ interface CropRecord {
   variety: string;
   sowingDate: string;
   cycleDays?: number;
+  area?: number;
+  areaUnit?: AreaUnit;
   status: string;
+}
+
+interface ExpenseRecord {
+  id: number;
+  cropName: string;
+  category: ExpenseCategory;
+  amount: number;
+  date: string;
+  note: string;
+}
+
+interface SaleRecord {
+  id: number;
+  cropName: string;
+  quantityQuintals: number;
+  income: number;
+  isEstimated: boolean;
+  date: string;
 }
 
 interface ActivityRecord {
@@ -253,6 +283,81 @@ export class App implements OnInit {
   protected readonly notificationsOpen = signal(false);
   protected readonly cropGalleryMode = signal<'milestones' | 'all'>('milestones');
   protected readonly cropHealthyNotice = signal('');
+  protected readonly cropGuides = CROP_GUIDES;
+  protected readonly govtSchemes = GOVT_SCHEMES;
+  protected readonly supportFaqs = SUPPORT_FAQS;
+  protected readonly selectedHomeFarmName = signal('');
+  protected readonly selectedGuideCropId = signal('cotton');
+  protected readonly weatherForecast = signal<DailyForecastDay[]>([]);
+  protected readonly diseaseScanning = signal(false);
+  protected readonly diseaseScanResult = signal('');
+  protected readonly marketTransportRate = signal(0);
+  protected readonly expenses = signal<ExpenseRecord[]>([]);
+  protected readonly sales = signal<SaleRecord[]>([]);
+  protected readonly supportFeedbackText = signal('');
+  protected readonly supportFeedbackSaved = signal(false);
+  protected readonly openFaqIndex = signal<number | null>(0);
+  protected readonly selectedCropGuide = computed<CropGuideItem>(() =>
+    this.cropGuides.find(item => item.id === this.selectedGuideCropId()) ?? this.cropGuides[0]
+  );
+  protected readonly homeFilteredCrops = computed(() => {
+    const farm = this.selectedHomeFarmName();
+    return farm ? this.crops().filter(crop => crop.farmName === farm) : this.crops();
+  });
+  protected readonly totalFarmsLandText = computed(() => {
+    const acres = this.farms().reduce((sum, farm) => sum + (farm.unit === 'હેક્ટર' ? farm.area * 2.471 : farm.area), 0);
+    return acres > 0 ? `${acres.toFixed(1)} ${this.t('unit.acre')}` : '0';
+  });
+  protected readonly bestMarketPrice = computed(() => {
+    const list = this.marketPrices();
+    if (list.length === 0) return null;
+    return [...list].sort((a, b) => ((b.modalPrice ?? b.reportedPrice ?? 0) - (a.modalPrice ?? a.reportedPrice ?? 0)))[0];
+  });
+  protected readonly weatherFarmingAdvice = computed(() => {
+    const current = this.weather();
+    const todayForecast = this.weatherForecast()[0];
+    const advice: { kind: 'warn' | 'ok'; textKey: string }[] = [];
+    if (!current) return advice;
+    const rainChance = todayForecast?.rainProbability ?? 0;
+    if (rainChance >= 50 || current.weatherCode >= 51) {
+      advice.push({ kind: 'warn', textKey: 'weather.adviceNoIrrigate' });
+      advice.push({ kind: 'warn', textKey: 'weather.adviceNoSpray' });
+    } else {
+      advice.push({ kind: 'ok', textKey: 'weather.adviceIrrigate' });
+      if (current.windSpeed >= 15) {
+        advice.push({ kind: 'warn', textKey: 'weather.adviceNoSpray' });
+      } else {
+        advice.push({ kind: 'ok', textKey: 'weather.adviceSafeSpray' });
+      }
+    }
+    if (current.temperature >= 38) {
+      advice.push({ kind: 'warn', textKey: 'weather.adviceHeat' });
+    }
+    return advice;
+  });
+  protected readonly totalExpenses = computed(() =>
+    this.expenses().reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+  );
+  protected readonly totalProduction = computed(() =>
+    this.sales().reduce((sum, item) => sum + (Number(item.quantityQuintals) || 0), 0)
+  );
+  protected readonly totalIncome = computed(() =>
+    this.sales().reduce((sum, item) => sum + (Number(item.income) || 0), 0)
+  );
+  protected readonly netProfit = computed(() => this.totalIncome() - this.totalExpenses());
+  protected readonly cropProfitability = computed(() => {
+    const cropNames = new Set<string>([
+      ...this.crops().map(c => c.name),
+      ...this.expenses().map(e => e.cropName),
+      ...this.sales().map(s => s.cropName)
+    ]);
+    return Array.from(cropNames).filter(Boolean).map(cropName => {
+      const expense = this.expenses().filter(e => e.cropName === cropName).reduce((sum, item) => sum + item.amount, 0);
+      const income = this.sales().filter(item => item.cropName === cropName).reduce((sum, item) => sum + item.income, 0);
+      const production = this.sales().filter(item => item.cropName === cropName).reduce((sum, item) => sum + item.quantityQuintals, 0);
+      return { cropName, expense, income, production, profit: income - expense };
+    });
+  });
   protected readonly todayCareNotifications = computed(() =>
     this.crops()
       .filter(crop => crop.status !== 'લણણી પૂર્ણ' && !!crop.sowingDate)
@@ -279,6 +384,8 @@ export class App implements OnInit {
   protected farmDraft = this.emptyFarm();
   protected cropDraft = this.emptyCrop();
   protected activityDraft = this.emptyActivity();
+  protected expenseDraft = this.emptyExpense();
+  protected saleDraft = this.emptySale();
   protected farmerDraft = this.emptyFarmer();
   protected readonly farmerLocationDraft = signal<FarmerLocation>(this.emptyLocation());
 
@@ -636,9 +743,80 @@ export class App implements OnInit {
     });
   }
 
-  protected weatherCondition(): string {
-    const code = this.weather()?.weatherCode;
-    if (code === undefined) return '';
+  protected loc(text: LocalizedText): string {
+    return text[this.language.language()];
+  }
+
+  protected openCropGuide(guideId: string): void {
+    this.selectedGuideCropId.set(guideId);
+    this.setPage('crop-guide');
+  }
+
+  protected addGuideCropToMyCrops(guide: CropGuideItem): void {
+    this.openCropDialog();
+    this.cropDraft = {
+      ...this.emptyCrop(),
+      name: this.loc(guide.name),
+      cycleDays: guide.defaultCycleDays
+    };
+  }
+
+  protected estimatedNetPrice(price: MarketPrice): number | null {
+    const base = price.modalPrice ?? price.reportedPrice;
+    if (base === null) return null;
+    const deduction = Math.max(0, Number(this.marketTransportRate()) || 0);
+    return Math.max(0, Math.round(base - deduction));
+  }
+
+  protected expenseCategoryLabel(category: ExpenseCategory): string {
+    const keyMap: Record<ExpenseCategory, string> = {
+      seed: 'expense.catSeed',
+      fertilizer: 'expense.catFertilizer',
+      pesticide: 'expense.catPesticide',
+      labour: 'expense.catLabour',
+      irrigation: 'expense.catIrrigation',
+      equipment: 'expense.catEquipment',
+      transport: 'expense.catTransport',
+      other: 'expense.catOther'
+    };
+    return this.t(keyMap[category]);
+  }
+
+  protected saveExpense(form: NgForm): void {
+    if (form.invalid) return;
+    this.persistList('km-expenses', this.expenses, { ...this.expenseDraft }, Date.now());
+    this.expenseDraft = this.emptyExpense();
+    form.resetForm(this.expenseDraft);
+  }
+
+  protected deleteExpense(id: number): void {
+    this.expenses.update(items => items.filter(item => item.id !== id));
+    this.farmerStorage.write('km-expenses', this.expenses());
+  }
+
+  protected saveSale(form: NgForm): void {
+    if (form.invalid) return;
+    this.persistList('km-sales', this.sales, { ...this.saleDraft }, Date.now());
+    this.saleDraft = this.emptySale();
+    form.resetForm(this.saleDraft);
+  }
+
+  protected deleteSale(id: number): void {
+    this.sales.update(items => items.filter(item => item.id !== id));
+    this.farmerStorage.write('km-sales', this.sales());
+  }
+
+  protected submitSupportFeedback(): void {
+    const text = this.supportFeedbackText().trim();
+    if (!text) return;
+    const existing = this.farmerStorage.read<{ date: string; text: string }[]>('km-feedback', []);
+    this.farmerStorage.write('km-feedback', [{ date: this.localDateString(), text }, ...existing]);
+    this.supportFeedbackText.set('');
+    this.supportFeedbackSaved.set(true);
+    setTimeout(() => this.supportFeedbackSaved.set(false), 4000);
+  }
+
+  protected weatherCodeLabel(code: number): string {
     if (code === 0) return this.t('weather.clear');
     if (code === 1 || code === 2) return this.t('weather.partlyCloudy');
     if (code === 3) return this.t('weather.cloudy');
@@ -651,6 +829,11 @@ export class App implements OnInit {
     return this.t('weather.partlyCloudy');
   }
 
+  protected weatherCondition(): string {
+    const code = this.weather()?.weatherCode;
+    return code === undefined ? '' : this.weatherCodeLabel(code);
+  }
+
   protected requestWeather(): void {
     if (!navigator.geolocation) {
       this.weatherError.set(this.t('weather.locationUnavailable'));
@@ -659,10 +842,11 @@ export class App implements OnInit {
     this.weatherLoading.set(true);
     this.weatherError.set('');
     navigator.geolocation.getCurrentPosition(
-      position => this.weatherService.current(position.coords.latitude, position.coords.longitude)
+      position => this.weatherService.forecast7Day(position.coords.latitude, position.coords.longitude)
         .subscribe({
-          next: current => {
-            this.weather.set(current);
+          next: forecast => {
+            this.weather.set(forecast.current);
+            this.weatherForecast.set(forecast.daily);
             this.weatherLoading.set(false);
           },
           error: () => {
@@ -683,10 +867,49 @@ export class App implements OnInit {
   }
 
   protected openCropHealthAssistant(form: NgForm): void {
-    if (form.invalid) return;
-    this.chatDraft.set(
-      `${this.t('cropHealth.assistantRequest')} ${this.t('cropHealth.crop')}: ${this.healthCrop()}. ${this.t('cropHealth.symptoms')}: ${this.healthSymptoms()}`
-    );
+    if (form.invalid || this.diseaseScanning()) return;
+    const question = `${this.t('cropHealth.assistantRequest')} ${this.t('cropHealth.crop')}: ${this.healthCrop()}. ${this.t('cropHealth.symptoms')}: ${this.healthSymptoms()}`;
+    if (!this.auth.isAuthenticated()) {
+      this.chatDraft.set(question);
+      this.setPage('assistant');
+      return;
+    }
+    this.diseaseScanning.set(true);
+    this.diseaseScanResult.set('');
+    const sendScan = (conversationId: number) => {
+      this.assistant.send(conversationId, question, this.language.language(), this.selectedImage() ?? undefined).subscribe({
+        next: response => {
+          this.diseaseScanning.set(false);
+          this.diseaseScanResult.set(response.content);
+          this.loadConversations();
+          if (this.autoSpeak()) this.speakText(response.content);
+        },
+        error: () => {
+          this.diseaseScanning.set(false);
+          this.diseaseScanResult.set(this.t('assistant.safeFollowup'));
+        }
+      });
+    };
+    this.assistant.create(`${this.healthCrop()} scan`.slice(0, 80), this.language.language()).subscribe({
+      next: conv => {
+        this.selectedConversationId.set(conv.conversationId);
+        sendScan(conv.conversationId);
+      },
+      error: () => {
+        this.diseaseScanning.set(false);
+        this.diseaseScanResult.set(this.t('assistant.safeFollowup'));
+      }
+    });
+  }
+
+  protected continueScanInChat(): void {
+    if (this.diseaseScanResult()) {
+      this.messages.update(list => [
+        ...list,
+        { role: 'farmer', text: `${this.healthCrop()}: ${this.healthSymptoms()}` },
+        { role: 'assistant', text: this.diseaseScanResult() }
+      ]);
+    }
     this.setPage('assistant');
   }
 
@@ -1062,6 +1285,8 @@ export class App implements OnInit {
     this.crops.set(this.farmerStorage.read('km-crops', []));
     this.activities.set(this.farmerStorage.read('km-activities', []));
     this.messages.set(this.farmerStorage.read('km-chat', []));
+    this.expenses.set(this.farmerStorage.read('km-expenses', []));
+    this.sales.set(this.farmerStorage.read('km-sales', []));
   }
 
   private emptyLocation(): FarmerLocation {
@@ -1069,7 +1294,7 @@ export class App implements OnInit {
   }
 
   private emptyFarm(): Omit<FarmRecord, 'id'> {
-    return { name: '', village: '', area: 0, unit: 'એકર', soil: '', irrigation: '' };
+    return { name: '', village: '', area: 0, unit: 'એકર', soil: '', irrigation: '', waterAvailability: '' };
   }
 
   private emptyCrop(): Omit<CropRecord, 'id'> {
@@ -1079,8 +1304,18 @@ export class App implements OnInit {
       variety: '',
       sowingDate: '',
       cycleDays: 90,
+      area: 1,
+      areaUnit: 'એકર',
       status: 'વાવણીનું આયોજન'
     };
+  }
+
+  private emptyExpense(): Omit<ExpenseRecord, 'id'> {
+    return { cropName: '', category: 'seed', amount: 0, date: this.localDateString(), note: '' };
+  }
+
+  private emptySale(): Omit<SaleRecord, 'id'> {
+    return { cropName: '', quantityQuintals: 0, income: 0, isEstimated: false, date: this.localDateString() };
   }
 
   private emptyActivity(): Omit<ActivityRecord, 'id'> {

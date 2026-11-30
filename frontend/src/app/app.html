@@ -84,8 +84,17 @@
       <button class="nav-item" [class.nav-active]="activePage() === 'crop-health'" (click)="setPage('crop-health')">
         <svg lucideShieldCheck [size]="18"></svg><span>{{ t('nav.cropHealth') }}</span>
       </button>
+      <button class="nav-item" [class.nav-active]="activePage() === 'guidance'" (click)="setPage('guidance')">
+        <svg lucideLeaf [size]="18"></svg><span>{{ t('nav.guidance') }}</span>
+      </button>
       <button class="nav-item" [class.nav-active]="activePage() === 'market'" (click)="setPage('market')">
         <svg lucideActivity [size]="18"></svg><span>{{ t('nav.market') }}</span>
+      </button>
+      <button class="nav-item" [class.nav-active]="activePage() === 'expenses'" (click)="setPage('expenses')">
+        <svg lucideNotebookPen [size]="18"></svg><span>{{ t('nav.expenses') }}</span>
+      </button>
+      <button class="nav-item" [class.nav-active]="activePage() === 'schemes'" (click)="setPage('schemes')">
+        <svg lucideArrowUpRight [size]="18"></svg><span>{{ t('nav.schemes') }}</span>
       </button>
       <button class="nav-item" [class.nav-active]="activePage() === 'reports'" (click)="setPage('reports')">
         <svg lucideWheat [size]="18"></svg><span>{{ t('nav.reports') }}</span>
@@ -96,6 +105,9 @@
     <nav class="primary-nav" [attr.aria-label]="t('nav.management')">
       <button class="nav-item" [class.nav-active]="activePage() === 'farmers'" (click)="setPage('farmers')">
         <svg lucideUsers [size]="18"></svg><span>{{ t('nav.farmers') }}</span>
+      </button>
+      <button class="nav-item" [class.nav-active]="activePage() === 'support'" (click)="setPage('support')">
+        <svg lucideMessageCircleMore [size]="18"></svg><span>{{ t('nav.support') }}</span>
       </button>
       <button class="nav-item" [class.nav-active]="activePage() === 'profile'" (click)="setPage('profile')">
         <svg lucideUsers [size]="18"></svg><span>{{ t('nav.profile') }}</span>
@@ -199,26 +211,72 @@
           </div>
         </section>
 
-        <!-- Voice-First AI Assistant Spotlight Card (Matching Image 1) -->
-        <section class="km-assistant-card" (click)="setPage('assistant')">
-          <div class="km-assistant-avatar-col">
-            <div class="km-bot-ring">
-              <img src="/assets/images/ai-assistant-bot.jpg" [alt]="t('assistant.name')" />
+        <!-- Prominent Central Voice Orb + 3 Quick Action Cards (Inspired by Reference UI) -->
+        <section class="km-voice-spotlight">
+          <button type="button" class="km-voice-orb" (click)="startVoiceAssistant()" [attr.aria-label]="t('assistant.mic')">
+            <span class="km-voice-orb-ring"></span>
+            <span class="km-voice-orb-core"><svg lucideMic [size]="32"></svg></span>
+          </button>
+          <strong>{{ t('home.voiceOrbTitle') }}</strong>
+          <small>{{ t('home.voiceOrbHint') }}</small>
+
+          <div class="km-trio-actions">
+            <button type="button" class="km-trio-card snap" (click)="setPage('crop-health')">
+              <span class="km-trio-icon">📸</span>
+              <span class="km-trio-pill">{{ t('home.snapCard') }}</span>
+            </button>
+            <button type="button" class="km-trio-card market" (click)="setPage('market')">
+              <span class="km-trio-icon">💰</span>
+              <span class="km-trio-pill">{{ t('home.marketCard') }}</span>
+            </button>
+            <button type="button" class="km-trio-card chat" (click)="setPage('assistant')">
+              <span class="km-trio-icon">💬</span>
+              <span class="km-trio-pill">{{ t('home.chatCard') }}</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Farm Selector Pills & Compact Weather Card -->
+        <section class="km-farm-weather-bar">
+          <div class="km-farm-pills" role="tablist">
+            <button type="button" class="km-farm-pill" [class.active]="!selectedHomeFarmName()" (click)="selectedHomeFarmName.set('')">
+              {{ t('home.allFarms') }}
+            </button>
+            @for (farm of farms(); track farm.id) {
+              <button type="button" class="km-farm-pill" [class.active]="selectedHomeFarmName() === farm.name" (click)="selectedHomeFarmName.set(farm.name)">
+                {{ farm.name }}
+              </button>
+            }
+            <button type="button" class="km-farm-pill add" (click)="openFarmDialog()">+ {{ t('dashboard.addFarm') }}</button>
+          </div>
+
+          <button type="button" class="km-weather-glass-card" (click)="weather() ? setPage('weather') : requestWeather()">
+            <div class="km-weather-left">
+              <small>{{ auth.farmer()?.village || auth.farmer()?.district || t('weather.localForecast') }}</small>
+              <strong>{{ weather() ? (weather()!.temperature + '°C · ' + weatherCondition()) : t('weather.tapForLocalForecast') }}</strong>
+              <span>{{ weather() ? (t('weather.humidity') + ' ' + weather()!.humidity + '% · ' + t('weather.wind') + ' ' + weather()!.windSpeed + ' km/h') : t('weather.useLocation') }}</span>
             </div>
-            <span class="km-online-pill"><i></i> {{ t('assistant.online') }}</span>
-          </div>
-          <div class="km-assistant-body">
-            <span class="km-assistant-eyebrow">{{ t('assistant.name') }}</span>
-            <h2>{{ t('assistant.homePromptTitle') }}</h2>
-            <p>{{ t('assistant.homeExamples') }}</p>
-          </div>
-          <button class="km-mic-fab" type="button" [attr.aria-label]="t('assistant.mic')"
-            (click)="$event.stopPropagation(); startVoiceAssistant()">
-            <svg lucideMic [size]="24"></svg>
+            <span class="km-weather-sun" aria-hidden="true">{{ weather() ? '⛅' : '☀️' }}</span>
           </button>
         </section>
 
-        <!-- 8 Colorful Quick-Action Tiles (Matching Image 1) -->
+        <!-- Explore Crop Details (Circular Real Crop Photos) -->
+        <section class="km-explore-crops">
+          <div class="km-section-head">
+            <h2>{{ t('home.exploreCrops') }}</h2>
+            <button type="button" class="km-link-btn" (click)="openCropGuide(cropGuides[0].id)">{{ t('home.viewAll') }} &gt;</button>
+          </div>
+          <div class="km-crop-photo-strip">
+            @for (guide of cropGuides; track guide.id) {
+              <button type="button" class="km-crop-photo-item" (click)="openCropGuide(guide.id)">
+                <span class="km-crop-circle"><img [src]="guide.image" [alt]="loc(guide.name)" /></span>
+                <strong>{{ loc(guide.name) }}</strong>
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- 8 Colorful Quick-Action Tiles -->
         <section class="km-quick-grid" [attr.aria-label]="t('home.quickActions')">
           <button type="button" class="km-tile" (click)="setPage('weather')">
             <span class="km-tile-icon" aria-hidden="true">
@@ -268,21 +326,17 @@
             <strong>{{ t('home.tileMarket') }}</strong>
           </button>
 
-          <button type="button" class="km-tile" (click)="setPage('farms')">
+          <button type="button" class="km-tile" (click)="setPage('expenses')">
             <span class="km-tile-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48">
-                <path d="M14 27h16l3-7H18z" fill="#ea580c" />
-                <rect x="15" y="16" width="9" height="6" rx="1.5" fill="#fb923c" />
-                <circle cx="17" cy="31" r="6" fill="#374151" />
-                <circle cx="17" cy="31" r="2.5" fill="#fbbf24" />
-                <circle cx="32" cy="32" r="4" fill="#374151" />
-                <circle cx="32" cy="32" r="1.5" fill="#fbbf24" />
+                <rect x="10" y="11" width="28" height="26" rx="5" fill="#dcfce7" stroke="#15803d" stroke-width="2.5" />
+                <text x="24" y="29" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d">₹</text>
               </svg>
             </span>
-            <strong>{{ t('home.tileGuide') }}</strong>
+            <strong>{{ t('nav.expenses') }}</strong>
           </button>
 
-          <button type="button" class="km-tile" (click)="setPage('activities')">
+          <button type="button" class="km-tile" (click)="setPage('guidance')">
             <span class="km-tile-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48">
                 <path d="M16 14h16l-2 4 3 16a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3l3-16z" fill="#eab308" />
@@ -294,7 +348,7 @@
             <strong>{{ t('home.tileFertilizer') }}</strong>
           </button>
 
-          <button type="button" class="km-tile" (click)="askAssistantDirectly(t('home.querySchemes'))">
+          <button type="button" class="km-tile" (click)="setPage('schemes')">
             <span class="km-tile-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48">
                 <rect x="11" y="10" width="20" height="26" rx="3" fill="#38bdf8" />
@@ -306,7 +360,7 @@
             <strong>{{ t('home.tileSchemes') }}</strong>
           </button>
 
-          <button type="button" class="km-tile" (click)="setPage('assistant')">
+          <button type="button" class="km-tile" (click)="setPage('support')">
             <span class="km-tile-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48">
                 <circle cx="24" cy="21" r="8" fill="#fdba74" />
@@ -672,8 +726,12 @@
         @if (weather()) {
         <div class="weather-feature-reading"><strong>{{ weather()!.temperature }}°C</strong><span>{{ weatherCondition()
             }}</span><small>{{ t('weather.feelsLike') }} {{ weather()!.feelsLike }}°C</small></div>
-        <div class="weather-feature-details"><span>{{ t('weather.humidity') }} <strong>{{ weather()!.humidity
-              }}%</strong></span><span>{{ t('weather.wind') }} <strong>{{ weather()!.windSpeed }} km/h</strong></span>
+        <div class="weather-feature-details">
+          <span>{{ t('weather.humidity') }} <strong>{{ weather()!.humidity }}%</strong></span>
+          <span>{{ t('weather.wind') }} <strong>{{ weather()!.windSpeed }} km/h</strong></span>
+          @if (weatherForecast()[0]; as day0) {
+            <span>{{ t('weather.rainChance') }} <strong>{{ day0.rainProbability }}%</strong></span>
+          }
         </div>
         } @else {
         <div class="weather-feature-reading"><strong>{{ t('weather.localForecast') }}</strong><span>{{
@@ -687,6 +745,36 @@
         @if (weatherError()) {<p class="weather-error" role="alert">{{ weatherError() }}</p>}
         <p class="weather-attribution">{{ t('weather.sourceNote') }}</p>
       </section>
+
+      @if (weatherFarmingAdvice().length > 0) {
+        <section class="section-panel weather-advice-panel">
+          <h2>{{ t('weather.farmingAdviceTitle') }}</h2>
+          <div class="weather-advice-list">
+            @for (item of weatherFarmingAdvice(); track item.textKey) {
+              <div class="weather-advice-pill" [class.warn]="item.kind === 'warn'">
+                <span>{{ item.kind === 'warn' ? '⚠️' : '✅' }}</span>
+                <p>{{ t(item.textKey) }}</p>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (weatherForecast().length > 0) {
+        <section class="section-panel forecast-7day-panel">
+          <h2>{{ t('weather.forecast7Day') }}</h2>
+          <div class="forecast-grid">
+            @for (day of weatherForecast(); track day.date) {
+              <article class="forecast-day-card">
+                <strong>{{ day.date }}</strong>
+                <span>{{ weatherCodeLabel(day.weatherCode) }}</span>
+                <div class="forecast-temps"><strong>{{ day.tempMax }}°</strong> / <small>{{ day.tempMin }}°</small></div>
+                <small class="forecast-rain">💧 {{ day.rainProbability }}% ({{ day.precipitationMm }} mm)</small>
+              </article>
+            }
+          </div>
+        </section>
+      }
       }
 
       @if (activePage() === 'market') {
@@ -708,6 +796,8 @@
           <label class="form-field"><span>{{ t('market.marketName') }}</span><input [ngModel]="marketName()"
               (ngModelChange)="marketName.set($event)" name="marketName" maxlength="100"
               [placeholder]="t('market.marketPlaceholder')" /></label>
+          <label class="form-field"><span>{{ t('market.transportRate') }}</span><input [ngModel]="marketTransportRate()"
+              (ngModelChange)="marketTransportRate.set($event)" name="marketTransportRate" type="number" min="0" step="10" /></label>
           <button class="button button-primary market-submit" type="submit"
             [disabled]="marketLoading() || !marketCommodity().trim()">
             @if (marketLoading()) {<span class="button-loader"></span>{{ t('market.loadingPrices') }}
@@ -719,6 +809,21 @@
         @if (marketError()) {<p class="market-error" role="alert">{{ marketError() }}</p>}
         @if (marketLoading()) {<div class="market-loading" role="status">{{ t('market.loadingPrices') }}</div>}
         @else if (marketPrices().length > 0) {
+          @if (bestMarketPrice(); as best) {
+            <div class="best-mandi-banner">
+              <div>
+                <small>🏆 {{ t('market.bestMandi') }}</small>
+                <strong>{{ best.market }} ({{ best.district || best.state }})</strong>
+                <span>{{ t('market.lastUpdated') }}: {{ best.arrivalDate }}</span>
+              </div>
+              <div class="best-mandi-price">
+                <strong>₹{{ best.modalPrice ?? best.reportedPrice }}</strong>
+                @if (marketTransportRate() > 0 && estimatedNetPrice(best) !== null) {
+                  <small>{{ t('market.estimatedNet') }}: ₹{{ estimatedNetPrice(best) }} ({{ t('market.estimatedNote') }})</small>
+                }
+              </div>
+            </div>
+          }
         <div class="market-results">
           <h2>{{ t('market.resultsTitle') }}</h2>
           <div class="market-table-wrap">
@@ -730,6 +835,7 @@
                   <th>{{ t('market.marketName') }}</th>
                   <th>{{ t('market.arrivalDate') }}</th>
                   <th>{{ t('market.price') }}</th>
+                  @if (marketTransportRate() > 0) {<th>{{ t('market.estimatedNet') }}</th>}
                 </tr>
               </thead>
               <tbody>@for (price of marketPrices(); track $index) {
@@ -745,6 +851,9 @@
                       ₹{{ price.maxPrice ?? '—' }} · {{ t('market.modalPrice') }} ₹{{ price.modalPrice ?? '—'
                       }}</small>}
                   </td>
+                  @if (marketTransportRate() > 0) {
+                    <td><strong>₹{{ estimatedNetPrice(price) ?? '—' }}</strong></td>
+                  }
                 </tr>
                 }
               </tbody>
@@ -771,24 +880,60 @@
         <div class="health-safety-note"><svg lucideShieldCheck [size]="20"></svg>
           <p>{{ t('cropHealth.safetyNote') }}</p>
         </div>
+
+        <!-- Smartphone Scanner HUD (Inspired by PlantGuard Reference Image) -->
+        <div class="scanner-hud-box">
+          <div class="scanner-actions-row">
+            <input type="file" #cameraScanInput accept="image/jpeg,image/png,.jpg,.jpeg,.png" capture="environment" hidden (change)="selectImage($event)">
+            <input type="file" #galleryScanInput accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden (change)="selectImage($event)">
+            <button type="button" class="button button-primary" (click)="cameraScanInput.click()">📸 {{ t('scan.cameraBtn') }}</button>
+            <button type="button" class="button button-outline" (click)="galleryScanInput.click()">🖼️ {{ t('scan.galleryBtn') }}</button>
+          </div>
+
+          @if (imagePreview()) {
+            <div class="scanner-viewport" [class.scanning]="diseaseScanning()">
+              <img [src]="imagePreview()" [alt]="t('assistant.selectedImage')" />
+              <div class="scanner-reticle">
+                <span>{{ diseaseScanning() ? t('scan.scanning') : (healthCrop() || t('cropHealth.crop')) }}</span>
+              </div>
+              <button type="button" class="scanner-clear-btn" [attr.aria-label]="t('assistant.removeImage')" (click)="removeSelectedImage()"><svg lucideX [size]="15"></svg></button>
+            </div>
+          }
+          <small class="field-hint">{{ t('scan.unclearTip') }}</small>
+        </div>
+
         <form #cropHealthForm="ngForm" (ngSubmit)="openCropHealthAssistant(cropHealthForm)">
-          <label class="form-field"><span>{{ t('cropHealth.crop') }}</span><input [ngModel]="healthCrop()"
-              (ngModelChange)="healthCrop.set($event)" name="healthCrop" required maxlength="100"
-              [placeholder]="t('cropHealth.cropPlaceholder')"></label>
+          <label class="form-field"><span>{{ t('cropHealth.crop') }}</span>
+            <input [ngModel]="healthCrop()" (ngModelChange)="healthCrop.set($event)" name="healthCrop" list="scan-crop-list" required maxlength="100" [placeholder]="t('cropHealth.cropPlaceholder')">
+            <datalist id="scan-crop-list">
+              @for (guide of cropGuides; track guide.id) {<option [value]="loc(guide.name)"></option>}
+            </datalist>
+          </label>
           <label class="form-field"><span>{{ t('cropHealth.symptoms') }}</span><textarea [ngModel]="healthSymptoms()"
               (ngModelChange)="healthSymptoms.set($event)" name="healthSymptoms" required minlength="10"
-              maxlength="1500" rows="5" [placeholder]="t('cropHealth.symptomsPlaceholder')"></textarea><small
+              maxlength="1500" rows="4" [placeholder]="t('cropHealth.symptomsPlaceholder')"></textarea><small
               class="field-hint">{{ healthSymptoms().length }}/1500</small></label>
-          <label class="form-field"><span>{{ t('cropHealth.photoOptional') }}</span><input class="health-photo-input"
-              type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" (change)="selectImage($event)"><small
-              class="field-hint">{{ t('cropHealth.photoNote') }}</small></label>
-          @if (imagePreview()) {<div class="chat-image-preview"><img [src]="imagePreview()"
-              [alt]="t('assistant.selectedImage')"><button type="button" [attr.aria-label]="t('assistant.removeImage')"
-              (click)="removeSelectedImage()"><svg lucideX [size]="15"></svg></button></div>}
           @if (voiceStatus()) {<p class="voice-status" role="alert">{{ voiceStatus() }}</p>}
-          <button class="button button-primary health-submit" type="submit" [disabled]="cropHealthForm.invalid">{{
-            t('cropHealth.continueToAssistant') }} <svg lucideArrowUpRight [size]="16"></svg></button>
+          <button class="button button-primary health-submit" type="submit" [disabled]="cropHealthForm.invalid || diseaseScanning()">
+            @if (diseaseScanning()) {<span class="button-loader"></span>{{ t('scan.scanning') }}}
+            @else {🔬 {{ t('scan.startScan') }} <svg lucideArrowUpRight [size]="16"></svg>}
+          </button>
         </form>
+
+        @if (diseaseScanResult()) {
+          <article class="scan-result-card">
+            <div class="scan-result-head">
+              <strong>⚠️ {{ t('scan.resultTitle') }}</strong>
+              <button type="button" class="bubble-listen-btn" (click)="speakText(diseaseScanResult())">
+                <svg lucideVolume2 [size]="14"></svg> {{ t('assistant.listenAnswer') }}
+              </button>
+            </div>
+            <p>{{ diseaseScanResult() }}</p>
+            <div class="scan-result-actions">
+              <button type="button" class="button button-outline" (click)="continueScanInChat()">{{ t('scan.askFollowup') }}</button>
+            </div>
+          </article>
+        }
       </section>
       }
 
@@ -843,6 +988,8 @@
           <span>{{ t('auth.taluka') }}<strong>{{ auth.farmer()?.taluka || '—' }}</strong></span>
           <span>{{ t('auth.district') }}<strong>{{ auth.farmer()?.district || '—' }}</strong></span>
           <span>{{ t('auth.state') }}<strong>{{ auth.farmer()?.state || '—' }}</strong></span>
+          <span>{{ t('profile.totalLand') }}<strong>{{ totalFarmsLandText() }}</strong></span>
+          <span>{{ t('nav.accountType') }}<strong>{{ auth.farmer()?.mobileNumber }}</strong></span>
         </div>
 
         <div class="profile-lang-pills">
@@ -1170,6 +1317,234 @@
       </section>
       }
 
+      @if (activePage() === 'crop-guide') {
+        <section class="page-heading-row">
+          <div>
+            <p class="eyebrow">{{ t('nav.cropGuide') }}</p>
+            <h1>{{ loc(selectedCropGuide().name) }}</h1>
+            <p class="welcome-subtitle">{{ loc(selectedCropGuide().overview) }}</p>
+          </div>
+          <button class="button button-primary" type="button" (click)="addGuideCropToMyCrops(selectedCropGuide())">
+            <svg lucidePlus [size]="16"></svg> {{ t('crop.addToMyCrops') }}
+          </button>
+        </section>
+
+        <div class="km-crop-photo-strip guide-strip">
+          @for (guide of cropGuides; track guide.id) {
+            <button type="button" class="km-crop-photo-item" [class.active]="selectedGuideCropId() === guide.id" (click)="selectedGuideCropId.set(guide.id)">
+              <span class="km-crop-circle"><img [src]="guide.image" [alt]="loc(guide.name)" /></span>
+              <strong>{{ loc(guide.name) }}</strong>
+            </button>
+          }
+        </div>
+
+        <section class="guide-detail-grid">
+          <article class="guide-hero-card">
+            <img [src]="selectedCropGuide().image" [alt]="loc(selectedCropGuide().name)" />
+            <div>
+              <h2>{{ loc(selectedCropGuide().name) }}</h2>
+              <p>{{ loc(selectedCropGuide().overview) }}</p>
+              <button type="button" class="button button-outline" (click)="marketCommodity.set(selectedCropGuide().marketQuery); setPage('market')">
+                {{ t('home.marketCard') }} <svg lucideArrowUpRight [size]="15"></svg>
+              </button>
+            </div>
+          </article>
+          <article class="guide-info-card"><strong>🪨 {{ t('cropGuide.soil') }}</strong><p>{{ loc(selectedCropGuide().suitableSoil) }}</p></article>
+          <article class="guide-info-card"><strong>📅 {{ t('cropGuide.season') }}</strong><p>{{ loc(selectedCropGuide().sowingSeason) }}</p></article>
+          <article class="guide-info-card"><strong>🌱 {{ t('cropGuide.seed') }}</strong><p>{{ loc(selectedCropGuide().seedGuidance) }}</p></article>
+          <article class="guide-info-card"><strong>🧪 {{ t('cropGuide.fertilizer') }}</strong><p>{{ loc(selectedCropGuide().fertilizerSchedule) }}</p></article>
+          <article class="guide-info-card"><strong>💧 {{ t('cropGuide.water') }}</strong><p>{{ loc(selectedCropGuide().waterRequirement) }}</p></article>
+          <article class="guide-info-card"><strong>📈 {{ t('cropGuide.stages') }}</strong><p>{{ loc(selectedCropGuide().growthStages) }}</p></article>
+          <article class="guide-info-card"><strong>🛡️ {{ t('cropGuide.pests') }}</strong><p>{{ loc(selectedCropGuide().pestPrevention) }}</p></article>
+          <article class="guide-info-card"><strong>🌾 {{ t('cropGuide.harvest') }}</strong><p>{{ loc(selectedCropGuide().harvestGuidance) }}</p></article>
+        </section>
+      }
+
+      @if (activePage() === 'guidance') {
+        <section class="page-heading-row">
+          <div>
+            <p class="eyebrow">{{ t('nav.guidance') }}</p>
+            <h1>{{ t('page.guidance') }}</h1>
+            <p class="welcome-subtitle">{{ loc(selectedCropGuide().overview) }}</p>
+          </div>
+          <button class="button button-primary" type="button" (click)="askAssistantDirectly(loc(selectedCropGuide().name) + ': ' + t('cropGuide.fertilizer'))">
+            <svg lucideMessageCircleMore [size]="16"></svg> {{ t('nav.assistant') }}
+          </button>
+        </section>
+
+        <div class="km-crop-photo-strip guide-strip">
+          @for (guide of cropGuides; track guide.id) {
+            <button type="button" class="km-crop-photo-item" [class.active]="selectedGuideCropId() === guide.id" (click)="selectedGuideCropId.set(guide.id)">
+              <span class="km-crop-circle"><img [src]="guide.image" [alt]="loc(guide.name)" /></span>
+              <strong>{{ loc(guide.name) }}</strong>
+            </button>
+          }
+        </div>
+
+        <section class="guide-detail-grid">
+          <article class="guide-info-card"><strong>🧪 {{ t('cropGuide.fertilizer') }}</strong><p>{{ loc(selectedCropGuide().fertilizerSchedule) }}</p></article>
+          <article class="guide-info-card"><strong>⚗️ {{ t('cropGuide.npk') }}</strong><p>{{ loc(selectedCropGuide().npkAndMicronutrients) }}</p></article>
+          <article class="guide-info-card"><strong>🐛 {{ t('cropGuide.pests') }}</strong><p>{{ loc(selectedCropGuide().pestPrevention) }}</p></article>
+          <article class="guide-info-card warn"><strong>🦺 {{ t('cropGuide.precautions') }}</strong><p>{{ loc(selectedCropGuide().safetyPrecautions) }}</p></article>
+          <article class="guide-info-card warn"><strong>⏳ {{ t('cropGuide.waitingPeriod') }}</strong><p>{{ loc(selectedCropGuide().waitingPeriod) }}</p></article>
+        </section>
+      }
+
+      @if (activePage() === 'expenses') {
+        <section class="page-heading-row">
+          <div>
+            <p class="eyebrow">{{ t('nav.expenses') }}</p>
+            <h1>{{ t('page.expenses') }}</h1>
+          </div>
+        </section>
+
+        <section class="report-cards expense-summary-grid">
+          <article><span>{{ t('expense.totalExpenses') }}</span><strong>₹{{ totalExpenses() }}</strong></article>
+          <article><span>{{ t('expense.totalProduction') }}</span><strong>{{ totalProduction() }} qtl</strong></article>
+          <article><span>{{ t('expense.totalIncome') }}</span><strong>₹{{ totalIncome() }}</strong></article>
+          <article [class.profit-positive]="netProfit() >= 0" [class.profit-negative]="netProfit() < 0">
+            <span>{{ t('expense.netProfit') }}</span>
+            <strong>{{ netProfit() >= 0 ? '+' : '-' }}₹{{ netProfit() < 0 ? -netProfit() : netProfit() }}</strong>
+          </article>
+        </section>
+
+        <div class="expense-forms-grid">
+          <section class="section-panel expense-form-card">
+            <h2>{{ t('expense.addTitle') }}</h2>
+            <form #expForm="ngForm" (ngSubmit)="saveExpense(expForm)" class="form-grid">
+              <label class="form-field"><span>{{ t('crop.name') }}</span><input [(ngModel)]="expenseDraft.cropName" name="expCrop" required [placeholder]="t('cropHealth.cropPlaceholder')"></label>
+              <label class="form-field"><span>{{ t('expense.category') }}</span>
+                <select [(ngModel)]="expenseDraft.category" name="expCategory" required>
+                  <option value="seed">{{ t('expense.catSeed') }}</option>
+                  <option value="fertilizer">{{ t('expense.catFertilizer') }}</option>
+                  <option value="pesticide">{{ t('expense.catPesticide') }}</option>
+                  <option value="labour">{{ t('expense.catLabour') }}</option>
+                  <option value="irrigation">{{ t('expense.catIrrigation') }}</option>
+                  <option value="equipment">{{ t('expense.catEquipment') }}</option>
+                  <option value="transport">{{ t('expense.catTransport') }}</option>
+                  <option value="other">{{ t('expense.catOther') }}</option>
+                </select>
+              </label>
+              <label class="form-field"><span>{{ t('expense.amount') }}</span><input [(ngModel)]="expenseDraft.amount" name="expAmount" type="number" min="1" required></label>
+              <label class="form-field"><span>{{ t('dialog.activityDate') }}</span><input [(ngModel)]="expenseDraft.date" name="expDate" type="date" required></label>
+              <button class="button button-primary span-two" type="submit" [disabled]="expForm.invalid">{{ t('expense.saveExpense') }}</button>
+            </form>
+          </section>
+
+          <section class="section-panel expense-form-card">
+            <h2>{{ t('expense.saleTitle') }}</h2>
+            <form #saleForm="ngForm" (ngSubmit)="saveSale(saleForm)" class="form-grid">
+              <label class="form-field"><span>{{ t('crop.name') }}</span><input [(ngModel)]="saleDraft.cropName" name="saleCrop" required [placeholder]="t('cropHealth.cropPlaceholder')"></label>
+              <label class="form-field"><span>{{ t('expense.productionQty') }}</span><input [(ngModel)]="saleDraft.quantityQuintals" name="saleQty" type="number" min="0" step="0.1" required></label>
+              <label class="form-field"><span>{{ t('expense.saleIncome') }}</span><input [(ngModel)]="saleDraft.income" name="saleIncome" type="number" min="0" required></label>
+              <label class="form-field"><span>{{ t('dialog.activityDate') }}</span><input [(ngModel)]="saleDraft.date" name="saleDate" type="date" required></label>
+              <label class="consent-check span-two"><input [(ngModel)]="saleDraft.isEstimated" name="saleEstimated" type="checkbox"><span>{{ t('expense.isEstimated') }}</span></label>
+              <button class="button button-outline span-two" type="submit" [disabled]="saleForm.invalid">{{ t('expense.saveSale') }}</button>
+            </form>
+          </section>
+        </div>
+
+        @if (cropProfitability().length > 0) {
+          <section class="section-panel records-panel" style="margin-top: 16px; padding-top: 16px;">
+            <h2>{{ t('expense.cropComparison') }}</h2>
+            <div class="crop-profit-list">
+              @for (row of cropProfitability(); track row.cropName) {
+                <article class="crop-profit-row">
+                  <div>
+                    <strong>{{ row.cropName }}</strong>
+                    <small>{{ row.production }} qtl · {{ t('expense.totalExpenses') }}: ₹{{ row.expense }} · {{ t('expense.totalIncome') }}: ₹{{ row.income }}</small>
+                  </div>
+                  <strong [class.profit-pos]="row.profit >= 0" [class.profit-neg]="row.profit < 0">
+                    {{ row.profit >= 0 ? '+' : '-' }}₹{{ row.profit < 0 ? -row.profit : row.profit }}
+                  </strong>
+                </article>
+              }
+            </div>
+          </section>
+        }
+
+        @if (expenses().length > 0) {
+          <section class="section-panel records-panel" style="margin-top: 16px; padding-top: 16px;">
+            <div class="crop-profit-list">
+              @for (item of expenses(); track item.id) {
+                <div class="crop-profit-row">
+                  <div><strong>{{ item.cropName }} · {{ expenseCategoryLabel(item.category) }}</strong><small>{{ item.date }}</small></div>
+                  <div style="display:flex;align-items:center;gap:8px;"><strong>₹{{ item.amount }}</strong><button type="button" class="icon-button" (click)="deleteExpense(item.id)" [attr.aria-label]="t('common.delete')"><svg lucideTrash [size]="15"></svg></button></div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      }
+
+      @if (activePage() === 'schemes') {
+        <section class="page-heading-row">
+          <div>
+            <p class="eyebrow">{{ t('nav.schemes') }}</p>
+            <h1>{{ t('page.schemes') }}</h1>
+            <p class="welcome-subtitle">{{ t('scheme.verifiedNote') }}</p>
+          </div>
+        </section>
+        <section class="schemes-list">
+          @for (scheme of govtSchemes; track scheme.id) {
+            <article class="section-panel scheme-card">
+              <div class="scheme-head">
+                <h2>{{ loc(scheme.name) }}</h2>
+                <span>{{ scheme.updatedDate }}</span>
+              </div>
+              <div class="scheme-body">
+                <p><strong>{{ t('scheme.benefits') }}:</strong> {{ loc(scheme.benefits) }}</p>
+                <p><strong>{{ t('scheme.eligibility') }}:</strong> {{ loc(scheme.eligibility) }}</p>
+                <p><strong>{{ t('scheme.documents') }}:</strong> {{ loc(scheme.documents) }}</p>
+                <p><strong>{{ t('scheme.process') }}:</strong> {{ loc(scheme.process) }}</p>
+              </div>
+              <a class="button button-primary scheme-link" [href]="scheme.officialUrl" target="_blank" rel="noopener noreferrer">
+                {{ t('scheme.openOfficial') }} ({{ scheme.officialLabel }}) <svg lucideArrowUpRight [size]="15"></svg>
+              </a>
+            </article>
+          }
+        </section>
+      }
+
+      @if (activePage() === 'support') {
+        <section class="page-heading-row">
+          <div>
+            <p class="eyebrow">{{ t('nav.support') }}</p>
+            <h1>{{ t('page.support') }}</h1>
+          </div>
+        </section>
+
+        <section class="section-panel support-helpline-card">
+          <div>
+            <strong>📞 {{ t('support.helplineTitle') }}</strong>
+            <p>{{ t('support.kccDesc') }}</p>
+          </div>
+          <a class="button button-primary" href="tel:18001801551">1800-180-1551</a>
+        </section>
+
+        <section class="section-panel faq-panel">
+          <h2>{{ t('support.faqTitle') }}</h2>
+          @for (faq of supportFaqs; track $index) {
+            <article class="faq-item">
+              <button type="button" (click)="openFaqIndex.set(openFaqIndex() === $index ? null : $index)">
+                <strong>{{ loc(faq.question) }}</strong>
+                <span>{{ openFaqIndex() === $index ? '−' : '+' }}</span>
+              </button>
+              @if (openFaqIndex() === $index) {
+                <p>{{ loc(faq.answer) }}</p>
+              }
+            </article>
+          }
+        </section>
+
+        <section class="section-panel feedback-panel">
+          <h2>{{ t('support.feedbackTitle') }}</h2>
+          <textarea [ngModel]="supportFeedbackText()" (ngModelChange)="supportFeedbackText.set($event)" name="supportFeedback" rows="3" [placeholder]="t('support.feedbackPlaceholder')"></textarea>
+          <button type="button" class="button button-primary" [disabled]="!supportFeedbackText().trim()" (click)="submitSupportFeedback()">{{ t('support.feedbackSubmit') }}</button>
+          @if (supportFeedbackSaved()) {<div class="notice-success"><svg lucideCheck [size]="16"></svg>{{ t('support.feedbackSaved') }}</div>}
+        </section>
+      }
+
       @if (activePage() === 'farmers') {
       <section class="page-heading-row">
         <div>
@@ -1216,16 +1591,16 @@
       <span class="nav-tab-pill"><svg lucideHouse [size]="20"></svg></span>
       <span>{{ t('nav.homeTab') }}</span>
     </button>
-    <button type="button" [class.mobile-tab-active]="activePage() === 'farms' || activePage() === 'crops'"
-      (click)="setPage('farms')">
-      <span class="nav-tab-pill"><svg lucideSprout [size]="20"></svg></span>
-      <span>{{ t('nav.myFarmTab') }}</span>
+    <button type="button" [class.mobile-tab-active]="activePage() === 'crop-health'"
+      (click)="setPage('crop-health')">
+      <span class="nav-tab-pill"><svg lucideShieldCheck [size]="20"></svg></span>
+      <span>{{ t('nav.snapTab') }}</span>
     </button>
     <button type="button"
-      [class.mobile-tab-active]="activePage() === 'reports' || activePage() === 'activities' || activePage() === 'market'"
-      (click)="setPage('reports')">
-      <span class="nav-tab-pill"><svg lucideActivity [size]="20"></svg></span>
-      <span>{{ t('nav.reportsTab') }}</span>
+      [class.mobile-tab-active]="activePage() === 'assistant'"
+      (click)="setPage('assistant')">
+      <span class="nav-tab-pill"><svg lucideMessageCircleMore [size]="20"></svg></span>
+      <span>{{ t('nav.chatTab') }}</span>
     </button>
     <button type="button" [class.mobile-tab-active]="activePage() === 'profile'" (click)="setPage('profile')">
       <span class="nav-tab-pill"><svg lucideUsers [size]="20"></svg></span>
@@ -1257,7 +1632,7 @@
               <option value="હેક્ટર">{{ t('unit.hectare') }}</option>
             </select></label><label class="form-field"><span>{{ t('farm.soil') }}</span><input
               [(ngModel)]="farmDraft.soil" name="farmSoil" [placeholder]="t('farmer.blackSoil')"></label><label
-            class="form-field span-two"><span>{{ t('farm.irrigation') }}</span><select
+            class="form-field"><span>{{ t('farm.irrigation') }}</span><select
               [(ngModel)]="farmDraft.irrigation" name="farmIrrigation">
               <option value="">{{ t('irrigation.choose') }}</option>
               <option value="ટપક સિંચાઈ">{{ t('irrigation.drip') }}</option>
@@ -1265,6 +1640,12 @@
               <option value="નહેર">{{ t('irrigation.canal') }}</option>
               <option value="વરસાદ આધારિત">{{ t('irrigation.rain') }}</option>
               <option value="અન્ય">{{ t('irrigation.other') }}</option>
+            </select></label><label class="form-field span-two"><span>{{ t('farm.waterAvailability') }}</span><select
+              [(ngModel)]="farmDraft.waterAvailability" name="farmWater">
+              <option value="">{{ t('irrigation.choose') }}</option>
+              <option value="high">{{ t('farm.waterHigh') }}</option>
+              <option value="medium">{{ t('farm.waterMedium') }}</option>
+              <option value="low">{{ t('farm.waterLow') }}</option>
             </select></label></div>
         <div class="modal-footer"><button class="button button-quiet" type="button" (click)="localDialog.set(null)">{{
             t('common.cancel') }}</button><button class="button button-primary" type="submit"
@@ -1299,6 +1680,7 @@
               required></label><label class="form-field"><span>{{ t('crop.cycleDaysLabel') }}</span><input
               [(ngModel)]="cropDraft.cycleDays" name="cropCycleDays" type="number" min="1" max="365" step="1"
               required><small class="field-hint">{{ t('crop.cycleDaysHelp') }}</small></label><label
+            class="form-field"><span>{{ t('crop.areaLabel') }}</span><input [(ngModel)]="cropDraft.area" name="cropArea" type="number" min="0.1" step="0.1"></label><label
             class="form-field"><span>{{ t('crop.status') }}</span><select [(ngModel)]="cropDraft.status"
               name="cropStatus">
               <option value="વાવણીનું આયોજન">{{ t('status.planned') }}</option>
