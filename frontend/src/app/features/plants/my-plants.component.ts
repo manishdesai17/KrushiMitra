@@ -417,6 +417,15 @@ export class MyPlantsComponent {
   }
 
   protected deletePlant(plant: PlantRecord): void {
+    const msg = this.txt(
+      `શું તમે ખરેખર "${plant.name}" ને દૂર કરવા માગો છો? આ ક્રિયા પૂર્વવત્ કરી શકાતી નથી.`,
+      `क्या आप "${plant.name}" को हटाना चाहते हैं? यह क्रिया पूर्ववत् नहीं की जा सकती।`,
+      `Remove "${plant.name}"? This cannot be undone.`
+    );
+    if (!confirm(msg)) return;
+    if (this.plantService.selectedPlantId() === plant.id) {
+      this.closePlantDashboard();
+    }
     this.plantService.deletePlant(plant.id);
   }
 

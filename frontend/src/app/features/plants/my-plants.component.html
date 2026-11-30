@@ -832,7 +832,7 @@
 
         <label class="form-field">
           <span>{{ txt('ખેતરનું નામ', 'खेत का नाम', 'Farm Name') }}</span>
-          <input [(ngModel)]="draft.farmName" (ngModelChange)="onFarmPicked($event)" name="plantFarm" list="plant-farms-list" required />
+          <input [(ngModel)]="draft.farmName" (ngModelChange)="onFarmPicked($event)" name="plantFarm" list="plant-farms-list" />
           <datalist id="plant-farms-list">
             @for (f of existingFarms(); track f.name) { <option [value]="f.name"></option> }
           </datalist>
