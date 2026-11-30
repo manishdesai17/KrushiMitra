@@ -261,7 +261,7 @@ h1 { margin-bottom: 5px; color: #253d2e; font-family: var(--font-display); font-
 	.breadcrumb { min-width: 0; flex: 1; gap: 7px; font-size: 10px; }
 	.topbar-actions { gap: 10px; }
 	.today-label { display: none; }
-	.page-content { padding: 27px 18px 38px; }
+	.page-content { padding: 14px 14px calc(116px + env(safe-area-inset-bottom)); }
 	.welcome-row, .page-heading-row { align-items: flex-start; }
 	h1 { font-size: 26px; }
 	.page-heading-row h1 { font-size: 25px; }
@@ -282,7 +282,7 @@ h1 { margin-bottom: 5px; color: #253d2e; font-family: var(--font-display); font-
 @media (max-width: 520px) {
 	.topbar { padding: 0 12px; }
 	.breadcrumb > span:first-child, .breadcrumb-slash { display: none; }
-	.page-content { padding: 22px 13px 30px; }
+	.page-content { padding: 10px 11px calc(116px + env(safe-area-inset-bottom)); }
 	.welcome-row, .page-heading-row { gap: 10px; margin-bottom: 19px; }
 	.welcome-row .button, .page-heading-row .button { min-height: 35px; padding: 0 10px; font-size: 10px; }
 	.welcome-row h1 { font-size: 22px; }

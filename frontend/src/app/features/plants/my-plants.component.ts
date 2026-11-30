@@ -5,10 +5,13 @@ import {
   LucideArrowUpRight,
   LucideBell,
   LucideCheck,
+  LucidePause,
   LucidePencil,
+  LucidePlay,
   LucidePlus,
   LucideSearch,
   LucideSprout,
+  LucideSquare,
   LucideTrash,
   LucideVolume2,
   LucideX
@@ -33,11 +36,17 @@ import {
   type PlantNotificationPrefs,
   type PlantRecord
 } from '../../core/plants/plant-journey.data';
+import {
+  buildPlantWeatherAlerts,
+  getStageInstructionDetail,
+  type PlantWeatherAlert,
+  type StageInstructionDetail
+} from '../../core/plants/plant-stage-instructions';
 import { PlantJourneyService } from '../../core/plants/plant-journey.service';
 import { WeatherService, type PlantWeatherDetail } from '../../core/weather/weather.service';
 import { CropGrowthIllustrationComponent } from '../crops/crop-growth-illustration.component';
 
-type PlantTab = 'today' | 'journey' | 'photos' | 'weather' | 'calendar' | 'health' | 'market';
+type PlantTab = 'overview' | 'journey' | 'today' | 'voice' | 'weather' | 'health' | 'calendar' | 'history';
 
 export interface ExistingFarmOption {
   name: string;
@@ -57,10 +66,13 @@ export interface ExistingFarmOption {
     LucideArrowUpRight,
     LucideBell,
     LucideCheck,
+    LucidePause,
     LucidePencil,
+    LucidePlay,
     LucidePlus,
     LucideSearch,
     LucideSprout,
+    LucideSquare,
     LucideTrash,
     LucideVolume2,
     LucideX
@@ -75,7 +87,7 @@ export class MyPlantsComponent {
   private readonly weatherService = inject(WeatherService);
   private readonly marketService = inject(MarketPriceService);
   private readonly assistant = inject(AssistantService);
-  private readonly speech = inject(SpeechService);
+  protected readonly speech = inject(SpeechService);
 
   readonly existingFarms = input<ExistingFarmOption[]>([]);
   readonly backHome = output<void>();
@@ -85,9 +97,10 @@ export class MyPlantsComponent {
   protected readonly categoryFilter = signal<PlantCategory | 'all'>('all');
   protected readonly dialogOpen = signal(false);
   protected readonly editPlantId = signal<number | null>(null);
-  protected readonly activeTab = signal<PlantTab>('today');
+  protected readonly activeTab = signal<PlantTab>('overview');
   protected readonly calendarFilter = signal<'all' | 'upcoming' | 'completed'>('all');
   protected readonly prefsOpen = signal(false);
+  protected readonly selectedStageId = signal<string | null>(null);
 
   // Weather state per selected plant
   protected readonly weatherLoading = signal(false);
@@ -152,6 +165,38 @@ export class MyPlantsComponent {
     return plant ? computePlantStages(plant) : [];
   });
 
+  protected readonly currentPlantStage = computed<ComputedPlantStage | null>(() => {
+    const stages = this.selectedPlantStages();
+    return stages.find(s => s.status === 'current') ?? stages[stages.length - 1] ?? null;
+  });
+
+  protected readonly selectedStageDetail = computed<StageInstructionDetail | null>(() => {
+    const plant = this.plantService.selectedPlant();
+    const stages = this.selectedPlantStages();
+    if (!plant || stages.length === 0) return null;
+    const stageId = this.selectedStageId();
+    const target = stageId ? (stages.find(s => s.id === stageId) ?? this.currentPlantStage()) : this.currentPlantStage();
+    if (!target) return null;
+    const idx = stages.findIndex(s => s.id === target.id);
+    const next = idx >= 0 && idx + 1 < stages.length ? stages[idx + 1] : null;
+    return getStageInstructionDetail(plant, target, next, this.language.language());
+  });
+
+  protected readonly weatherAlerts = computed<PlantWeatherAlert[]>(() => {
+    const plant = this.plantService.selectedPlant();
+    if (!plant) return [];
+    return buildPlantWeatherAlerts(plant, this.currentPlantWeather(), this.language.language());
+  });
+
+  protected readonly activityHistoryEntries = computed(() => {
+    const plant = this.plantService.selectedPlant();
+    if (!plant?.completedTaskKeys) return [];
+    return Object.entries(plant.completedTaskKeys)
+      .filter(([, keys]) => keys.length > 0)
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([date, keys]) => ({ date, count: keys.length, keys }));
+  });
+
   protected readonly selectedPlantAge = computed(() => {
     const plant = this.plantService.selectedPlant();
     return plant ? computePlantAgeDays(plant.sowingDate) : 0;
@@ -194,6 +239,17 @@ export class MyPlantsComponent {
   });
 
   constructor() {
+    effect(() => {
+      const req = this.plantService.addRequest();
+      if (req.open) {
+        this.plantService.clearAddRequest();
+        this.openAddPlant();
+        if (req.farmName) {
+          this.draft.farmName = req.farmName;
+          this.onFarmPicked(req.farmName);
+        }
+      }
+    });
     effect(() => {
       const plant = this.plantService.selectedPlant();
       if (!plant) return;
@@ -244,6 +300,7 @@ export class MyPlantsComponent {
         village: plant.village,
         district: plant.district,
         state: plant.state,
+        farmDetails: plant.farmDetails ?? '',
         expectedHarvestDate: plant.expectedHarvestDate,
         cycleDays: plant.cycleDays
       };
@@ -331,6 +388,7 @@ export class MyPlantsComponent {
       village: this.draft.village,
       district: this.draft.district,
       state: this.draft.state || 'Gujarat',
+      farmDetails: this.draft.farmDetails.trim(),
       expectedHarvestDate,
       cycleDays,
       healthStatus: existing?.healthStatus ?? 'healthy',
@@ -345,13 +403,16 @@ export class MyPlantsComponent {
   }
 
   protected openPlantDashboard(plant: PlantRecord): void {
+    this.speech.stopSpeaking();
     this.plantService.selectedPlantId.set(plant.id);
-    this.activeTab.set('today');
+    this.selectedStageId.set(null);
+    this.activeTab.set('overview');
     this.photoAiMessage.set('');
     this.diseaseLatestNote.set('');
   }
 
   protected closePlantDashboard(): void {
+    this.speech.stopSpeaking();
     this.plantService.selectedPlantId.set(null);
   }
 
@@ -664,6 +725,47 @@ export class MyPlantsComponent {
     this.speech.speak(text);
   }
 
+  protected openStageDetail(stageId: string): void {
+    this.selectedStageId.set(stageId);
+    this.activeTab.set('journey');
+  }
+
+  protected playStageVoice(detail: StageInstructionDetail): void {
+    this.speech.speakQueue(detail.voiceScript, `stage:${detail.stageId}`);
+  }
+
+  protected playStepVoice(sentence: string, index: number, trackId: string): void {
+    this.speech.playSingleStep(sentence, index, trackId);
+  }
+
+  protected playAllTodayVoice(plant: PlantRecord): void {
+    const tasks = this.selectedPlantTasks();
+    const intro = this.txt(
+      `નમસ્તે ખેડૂત મિત્ર, આજે ${plant.name} ના ${this.selectedPlantAge()}માં દિવસના કામોની યાદી.`,
+      `नमस्ते किसान मित्र, आज ${plant.name} के दिन ${this.selectedPlantAge()} के कार्यों की सूची।`,
+      `Hello farmer friend, here are today's tasks for ${plant.name}, Day ${this.selectedPlantAge()}.`
+    );
+    const lines = [intro, ...tasks.map((t, i) => `${i + 1}. ${t.title}. ${t.explanation}`)];
+    this.speech.speakQueue(lines, `today:${plant.id}`);
+  }
+
+  protected adjustHarvestDate(plant: PlantRecord, newDate: string): void {
+    if (!newDate || !plant.sowingDate) return;
+    const days = computePlantAgeDays(plant.sowingDate, new Date(`${newDate}T12:00:00`));
+    if (days >= 15 && days <= 400) {
+      this.plantService.updatePlant(plant.id, item => ({
+        ...item,
+        expectedHarvestDate: newDate,
+        cycleDays: days
+      }));
+    } else {
+      this.plantService.updatePlant(plant.id, item => ({
+        ...item,
+        expectedHarvestDate: newDate
+      }));
+    }
+  }
+
   protected openNotificationPlant(plantId: number, notifId: string): void {
     this.plantService.markNotificationRead(notifId);
     const plant = this.plantService.plants().find(p => p.id === plantId);
@@ -693,6 +795,7 @@ export class MyPlantsComponent {
       village: this.existingFarms()[0]?.village || farmer?.village || '',
       district: farmer?.district || '',
       state: farmer?.state || 'Gujarat',
+      farmDetails: '',
       expectedHarvestDate: cropDateForDay(today, tpl.defaultCycleDays),
       cycleDays: tpl.defaultCycleDays
     };

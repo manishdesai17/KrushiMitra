@@ -14,15 +14,16 @@ export interface PlantFocusProfile {
 }
 
 export const STAGE_META: Array<{ order: number; startPct: number; endPct: number; title: LocalizedText }> = [
-  { order: 1, startPct: 0, endPct: 0.03, title: { gu: 'જમીન તૈયારી', hi: 'भूमि तैयारी', en: 'Land Preparation' } },
-  { order: 2, startPct: 0.03, endPct: 0.06, title: { gu: 'બીજ વાવણી / રોપણી', hi: 'बुवाई / रोपाई', en: 'Seed Sowing' } },
-  { order: 3, startPct: 0.06, endPct: 0.14, title: { gu: 'અંકુરણ તબક્કો', hi: 'अंकुरण चरण', en: 'Germination' } },
-  { order: 4, startPct: 0.14, endPct: 0.28, title: { gu: 'નાનો છોડ (રોપા) તબક્કો', hi: 'पौध (सीडलिंग) चरण', en: 'Seedling Stage' } },
-  { order: 5, startPct: 0.28, endPct: 0.52, title: { gu: 'વાનસ્પતિક વૃદ્ધિ', hi: 'वानस्पतिक बढ़वार', en: 'Vegetative Growth' } },
-  { order: 6, startPct: 0.52, endPct: 0.68, title: { gu: 'ફૂલ અવસ્થા', hi: 'फूल अवस्था', en: 'Flowering' } },
-  { order: 7, startPct: 0.68, endPct: 0.88, title: { gu: 'ફળ / જીંડવા / દાણા વિકાસ', hi: 'फल / टिंडे / दाना विकास', en: 'Fruit / Boll Development' } },
-  { order: 8, startPct: 0.88, endPct: 0.96, title: { gu: 'પરિપક્વતા તબક્કો', hi: 'परिपक्वता चरण', en: 'Maturity' } },
-  { order: 9, startPct: 0.96, endPct: 1, title: { gu: 'કાપણી / લણણી', hi: 'कटाई / तुड़ाई', en: 'Harvesting' } }
+  { order: 1, startPct: 0, endPct: 0.02, title: { gu: 'જમીન તૈયારી', hi: 'भूमि तैयारी', en: 'Land Preparation' } },
+  { order: 2, startPct: 0.02, endPct: 0.04, title: { gu: 'બીજ પસંદગી અને માવજત', hi: 'बीज चयन व उपचार', en: 'Seed Selection & Treatment' } },
+  { order: 3, startPct: 0.04, endPct: 0.07, title: { gu: 'વાવણી / રોપણી', hi: 'बुवाई / रोपाई', en: 'Sowing / Planting' } },
+  { order: 4, startPct: 0.07, endPct: 0.14, title: { gu: 'અંકુરણ તબક્કો', hi: 'अंकुरण चरण', en: 'Germination' } },
+  { order: 5, startPct: 0.14, endPct: 0.28, title: { gu: 'રોપા વૃદ્ધિ તબક્કો', hi: 'पौध बढ़वार चरण', en: 'Seedling Growth' } },
+  { order: 6, startPct: 0.28, endPct: 0.50, title: { gu: 'વાનસ્પતિક વૃદ્ધિ', hi: 'वानस्पतिक बढ़वार', en: 'Vegetative Growth' } },
+  { order: 7, startPct: 0.50, endPct: 0.68, title: { gu: 'ફૂલ અવસ્થા', hi: 'फूल अवस्था', en: 'Flowering' } },
+  { order: 8, startPct: 0.68, endPct: 0.86, title: { gu: 'ફળ / દાણા વિકાસ', hi: 'फल / दाना विकास', en: 'Fruit / Grain Development' } },
+  { order: 9, startPct: 0.86, endPct: 0.95, title: { gu: 'પરિપક્વતા તબક્કો', hi: 'परिपक्वता चरण', en: 'Maturity' } },
+  { order: 10, startPct: 0.95, endPct: 1, title: { gu: 'કાપણી / લણણી', hi: 'कटाई / तुड़ाई', en: 'Harvesting' } }
 ];
 
 export const PLANT_FOCUS_PROFILES: Record<string, PlantFocusProfile> = {
@@ -205,7 +206,7 @@ export function buildPlantDailyNotification(
   const total = Math.max(15, plant.cycleDays || profile.defaultCycleDays);
   const progress = Math.min(1, age / total);
   const stage = STAGE_META.find(s => progress <= s.endPct) ?? STAGE_META[STAGE_META.length - 1];
-  const focusKey = stage.order <= 3 ? 'early' : stage.order <= 5 ? 'vegetative' : stage.order <= 7 ? 'flowering' : 'maturity';
+  const focusKey = stage.order <= 4 ? 'early' : stage.order <= 6 ? 'vegetative' : stage.order <= 8 ? 'flowering' : 'maturity';
   const id = `${plant.id}:${dateStr}`;
 
   const weatherNote = weather
@@ -221,7 +222,7 @@ export function buildPlantDailyNotification(
       : `${plant.name} · Day ${age} (${stage.title.en})`;
 
   const message = `${profile.dailyFocus[focusKey][lang]} ${weatherNote}`.trim();
-  const category = stage.order <= 3 ? 'growth' : stage.order <= 5 ? 'pest' : stage.order <= 7 ? 'irrigation' : 'fertilizer';
+  const category = stage.order <= 4 ? 'growth' : stage.order <= 6 ? 'pest' : stage.order <= 8 ? 'irrigation' : 'fertilizer';
 
   return {
     id,

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.krushimitra.dto.market.MarketPriceResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -14,14 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
 public class MarketPriceService {
 
-    private static final String RESOURCE_PATH =
-            "/resource/9ef84268-d588-465a-a308-a864a43d0070";
-    private static final int MAX_RESULTS = 50;
+    private static final String BASE_URL = "https://api.dharun.dev";
+    private static final String RESOURCE_PATH = "/v1/mandi";
+    private static final int MAX_RESULTS = 100;
 
     private final RestClient restClient;
     private final String apiKey;
@@ -29,14 +31,14 @@ public class MarketPriceService {
     @Autowired
     public MarketPriceService(@Value("${app.market.api-key:}") String apiKey) {
         this(RestClient.builder()
-                .baseUrl("https://api.data.gov.in")
+                .baseUrl(BASE_URL)
                 .requestFactory(createRequestFactory())
                 .build(), apiKey);
     }
 
     MarketPriceService(RestClient restClient, String apiKey) {
         this.restClient = restClient;
-        this.apiKey = apiKey;
+        this.apiKey = apiKey == null ? "" : apiKey.strip();
     }
 
     private static SimpleClientHttpRequestFactory createRequestFactory() {
@@ -49,51 +51,70 @@ public class MarketPriceService {
     public List<MarketPriceResponse> search(String commodity, String state,
                                             String district, String market) {
         requireFilter(commodity, "commodity");
-        requireFilter(state, "state");
-        if (apiKey.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Official market prices require MARKET_DATA_API_KEY on the server.");
-        }
+        validateOptionalFilter(state, "state");
+        validateOptionalFilter(district, "district");
+        validateOptionalFilter(market, "market");
 
-        MarketDataResponse response;
+        MandiApiResponse response;
         try {
-            response = restClient.get()
+            var requestSpec = restClient.get()
                     .uri(uriBuilder -> {
                         uriBuilder.path(RESOURCE_PATH)
-                                .queryParam("api-key", apiKey)
-                                .queryParam("format", "json")
-                                .queryParam("limit", MAX_RESULTS)
-                                .queryParam("filters[commodity]", commodity.strip())
-                                .queryParam("filters[state]", state.strip());
+                                .queryParam("commodity", commodity.strip())
+                                .queryParam("limit", MAX_RESULTS);
+                        if (state != null && !state.isBlank()) {
+                            uriBuilder.queryParam("state", state.strip());
+                        }
                         if (district != null && !district.isBlank()) {
-                            uriBuilder.queryParam("filters[district]", district.strip());
+                            uriBuilder.queryParam("district", district.strip());
                         }
                         if (market != null && !market.isBlank()) {
-                            uriBuilder.queryParam("filters[market]", market.strip());
+                            uriBuilder.queryParam("market", market.strip());
                         }
                         return uriBuilder.build();
-                    })
+                    });
+            if (!apiKey.isBlank()) {
+                requestSpec.header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey);
+            }
+            response = requestSpec
                     .retrieve()
-                    .body(MarketDataResponse.class);
+                    .body(MandiApiResponse.class);
         } catch (RestClientResponseException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "The official market price service is temporarily unavailable.", exception);
+                    "The live mandi price service is temporarily unavailable.", exception);
         } catch (RestClientException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Could not read the official market price response.", exception);
+                    "Could not read the live mandi price response.", exception);
         }
 
-        if (response == null || response.records() == null) {
+        if (response == null || response.data() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "The official market price service returned an invalid response.");
+                    "The live mandi price service returned an invalid response.");
         }
 
-        return response.records().stream()
+        return response.data().stream()
+                .map(record -> new MarketPriceResponse(
+                        record.state(),
+                        record.district(),
+                        record.market(),
+                        record.commodity(),
+                        resolveVariety(record.variety(), record.grade()),
+                        record.date(),
+                        record.minPrice(),
+                        record.maxPrice(),
+                        record.modalPrice()))
+                .sorted(Comparator.comparing(
+                        MarketPriceResponse::modalPrice,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
                 .limit(MAX_RESULTS)
-                .map(record -> new MarketPriceResponse(record.state(), record.district(), record.market(),
-                        record.commodity(), record.variety(), record.arrivalDate(),
-                        record.minPrice(), record.maxPrice(), record.modalPrice()))
                 .toList();
+    }
+
+    private String resolveVariety(String variety, String grade) {
+        if (variety != null && !variety.isBlank()) {
+            return variety;
+        }
+        return grade != null ? grade : "";
     }
 
     private void requireFilter(String value, String name) {
@@ -103,16 +124,24 @@ public class MarketPriceService {
         }
     }
 
-    private record MarketDataResponse(List<MarketDataRecord> records) {
+    private void validateOptionalFilter(String value, String name) {
+        if (value != null && value.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    name + " must be at most 100 characters.");
+        }
     }
 
-    private record MarketDataRecord(
+    private record MandiApiResponse(List<MandiPriceRecord> data) {
+    }
+
+    private record MandiPriceRecord(
+            String date,
             String state,
             String district,
             String market,
             String commodity,
             String variety,
-            @JsonProperty("arrival_date") String arrivalDate,
+            String grade,
             @JsonProperty("min_price") BigDecimal minPrice,
             @JsonProperty("max_price") BigDecimal maxPrice,
             @JsonProperty("modal_price") BigDecimal modalPrice) {

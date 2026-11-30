@@ -66,8 +66,10 @@ import {
   type CropStage
 } from './core/crops/crop-lifecycle';
 import { MarketPrice, MarketPriceService } from './core/market/market-price.service';
+import type { CropScanReport } from './core/crops/plant-photo-scanner';
 import { PlantJourneyService } from './core/plants/plant-journey.service';
 import { CropGrowthIllustrationComponent } from './features/crops/crop-growth-illustration.component';
+import { CropScanReportComponent } from './features/crops/crop-scan-report.component';
 import { MyPlantsComponent } from './features/plants/my-plants.component';
 
 type Page = 'dashboard' | 'farms' | 'crops' | 'plants' | 'activities' | 'assistant' | 'farmers'
@@ -159,6 +161,7 @@ interface ChatMessage {
     AuthScreenComponent,
     FarmerLocationFieldsComponent,
     CropGrowthIllustrationComponent,
+    CropScanReportComponent,
     MyPlantsComponent,
     LucideActivity,
     LucideArrowLeft,
@@ -226,7 +229,7 @@ export class App implements OnInit {
     return this.activities().filter(activity => activity.date === this.localDateString()).length;
   });
   protected readonly dashboardCrop = computed(() => {
-    const crops = this.crops();
+    const crops = this.homeFilteredCrops();
     return crops.length === 0 ? null : crops[this.cropCarouselIndex() % crops.length];
   });
   protected readonly selectedCrop = computed(() =>
@@ -279,6 +282,29 @@ export class App implements OnInit {
   protected readonly marketPrices = signal<MarketPrice[]>([]);
   protected readonly marketLoading = signal(false);
   protected readonly marketError = signal('');
+  protected readonly marketCompareKeys = signal<string[]>([]);
+  protected readonly marketCropChoices = [
+    { value: 'Cotton', gu: 'કપાસ', hi: 'कपास', en: 'Cotton', icon: '🌿' },
+    { value: 'Groundnut', gu: 'મગફળી', hi: 'मूँगफली', en: 'Groundnut', icon: '🥜' },
+    { value: 'Wheat', gu: 'ઘઉં', hi: 'गेहूँ', en: 'Wheat', icon: '🌾' },
+    { value: 'Paddy(Dhan)(Common)', gu: 'ડાંગર', hi: 'धान', en: 'Paddy (Rice)', icon: '🌾' },
+    { value: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔' },
+    { value: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅' },
+    { value: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅' },
+    { value: 'Cummin Seed(Jeera)', gu: 'જીરું', hi: 'जीरा', en: 'Cumin (Jeera)', icon: '🌱' },
+    { value: 'Castor Seed', gu: 'એરંડા', hi: 'अरंडी', en: 'Castor Seed', icon: '🌿' },
+    { value: 'Maize', gu: 'મકાઈ', hi: 'मक्का', en: 'Maize', icon: '🌽' },
+    { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️' },
+    { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆' },
+    { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘' },
+    { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼' },
+    { value: 'Garlic', gu: 'લસણ', hi: 'लहसुन', en: 'Garlic', icon: '🧄' }
+  ] as const;
+  protected readonly marketStateChoices = [
+    'Gujarat', 'Maharashtra', 'Rajasthan', 'Madhya Pradesh', 'Uttar Pradesh',
+    'Punjab', 'Haryana', 'Karnataka', 'Tamil Nadu', 'Andhra Pradesh',
+    'Telangana', 'West Bengal', 'Bihar'
+  ];
   protected readonly homeMarketCrop = signal('Potato');
   protected readonly homeMarketPrices = signal<MarketPrice[]>([]);
   protected readonly homeMarketLoading = signal(false);
@@ -295,6 +321,7 @@ export class App implements OnInit {
   protected readonly weatherForecast = signal<DailyForecastDay[]>([]);
   protected readonly diseaseScanning = signal(false);
   protected readonly diseaseScanResult = signal('');
+  protected readonly diseaseScanReport = signal<CropScanReport | null>(null);
   protected readonly marketTransportRate = signal(0);
   protected readonly expenses = signal<ExpenseRecord[]>([]);
   protected readonly sales = signal<SaleRecord[]>([]);
@@ -308,6 +335,46 @@ export class App implements OnInit {
     const farm = this.selectedHomeFarmName();
     return farm ? this.crops().filter(crop => crop.farmName === farm) : this.crops();
   });
+  protected readonly selectedHomeFarm = computed(() => {
+    const name = this.selectedHomeFarmName();
+    return name ? (this.farms().find(f => f.name === name) ?? null) : null;
+  });
+  protected readonly homeFilteredPlants = computed(() => {
+    const farm = this.selectedHomeFarmName();
+    const all = this.plantJourney.plants();
+    return farm ? all.filter(p => p.farmName === farm) : all;
+  });
+  protected readonly homeFilteredCareNotifications = computed(() => {
+    const farm = this.selectedHomeFarmName();
+    const all = this.todayCareNotifications();
+    return farm ? all.filter(n => n.crop.farmName === farm) : all;
+  });
+  protected readonly profileEditing = signal(false);
+  protected readonly profileSavedMessage = signal('');
+  protected readonly profileExtras = signal<{ soil: string; irrigation: string; waterAvailability: string }>({
+    soil: '',
+    irrigation: '',
+    waterAvailability: ''
+  });
+  protected profileDraft = {
+    fullName: '',
+    village: '',
+    taluka: '',
+    district: '',
+    state: 'Gujarat',
+    soil: '',
+    irrigation: '',
+    waterAvailability: ''
+  };
+  protected readonly profileSoilText = computed(() =>
+    this.profileExtras().soil || this.farms().map(f => f.soil).filter(Boolean).join(', ') || '—'
+  );
+  protected readonly profileIrrigationText = computed(() =>
+    this.profileExtras().irrigation || this.farms().map(f => f.irrigation).filter(Boolean).join(', ') || '—'
+  );
+  protected readonly profileWaterText = computed(() =>
+    this.profileExtras().waterAvailability || this.farms().map(f => f.waterAvailability).filter(Boolean).join(', ') || '—'
+  );
   protected readonly totalFarmsLandText = computed(() => {
     const acres = this.farms().reduce((sum, farm) => sum + (farm.unit === 'હેક્ટર' ? farm.area * 2.471 : farm.area), 0);
     return acres > 0 ? `${acres.toFixed(1)} ${this.t('unit.acre')}` : '0';
@@ -316,6 +383,24 @@ export class App implements OnInit {
     const list = this.marketPrices();
     if (list.length === 0) return null;
     return [...list].sort((a, b) => ((b.modalPrice ?? b.reportedPrice ?? 0) - (a.modalPrice ?? a.reportedPrice ?? 0)))[0];
+  });
+  protected readonly comparedMarkets = computed(() => {
+    const keys = new Set(this.marketCompareKeys());
+    if (keys.size === 0) return [];
+    return this.marketPrices().filter(p => keys.has(this.marketKey(p)));
+  });
+  protected readonly marketDistrictOptions = computed(() => {
+    const set = new Set<string>([
+      'Rajkot', 'Banaskantha', 'Junagadh', 'Amreli', 'Bhavnagar', 'Jamnagar',
+      'Mehsana', 'Sabarkantha', 'Surat', 'Vadodara', 'Ahmedabad', 'Anand',
+      'Kachchh', 'Morbi', 'Patan', 'Navsari'
+    ]);
+    const farmerDistrict = this.auth.farmer()?.district?.trim();
+    if (farmerDistrict) set.add(farmerDistrict);
+    for (const p of this.marketPrices()) {
+      if (p.district?.trim()) set.add(p.district.trim());
+    }
+    return Array.from(set);
   });
   protected readonly weatherFarmingAdvice = computed(() => {
     const current = this.weather();
@@ -431,6 +516,11 @@ export class App implements OnInit {
     return this.language.translate(key);
   }
 
+  protected txt(gu: string, hi: string, en: string): string {
+    const lang = this.language.language();
+    return lang === 'hi' ? hi : lang === 'en' ? en : gu;
+  }
+
   protected onAuthenticated(): void {
     this.loadFarmerLocalData();
     this.isReady.set(true);
@@ -478,6 +568,8 @@ export class App implements OnInit {
     this.activities.set([]);
     this.messages.set([]);
     this.plantJourney.clear();
+    this.selectedHomeFarmName.set('');
+    this.profileEditing.set(false);
     this.showWelcomeScreen.set(true);
     this.activePage.set('dashboard');
   }
@@ -523,6 +615,13 @@ export class App implements OnInit {
 
   protected displaySoil(type: string): string {
     return this.t(type === 'કાળી' ? 'soil.black' : type || 'common.notConnected');
+  }
+
+  protected displayWater(level: string): string {
+    if (level === 'high') return this.t('farm.waterHigh');
+    if (level === 'medium') return this.t('farm.waterMedium');
+    if (level === 'low') return this.t('farm.waterLow');
+    return level || '—';
   }
 
   protected setPage(page: Page): void {
@@ -725,9 +824,10 @@ export class App implements OnInit {
     this.marketLoading.set(true);
     this.marketError.set('');
     this.marketPrices.set([]);
+    this.marketCompareKeys.set([]);
     this.marketPriceService.search(
       commodity,
-      this.marketState().trim() || 'Gujarat',
+      this.marketState().trim(),
       this.marketDistrict(),
       this.marketName()
     ).subscribe({
@@ -748,6 +848,49 @@ export class App implements OnInit {
     });
   }
 
+  protected selectMarketCropPreset(commodity: string): void {
+    this.marketCommodity.set(commodity);
+    this.searchMarketPrices();
+  }
+
+  protected searchAllStatesMarket(): void {
+    this.marketState.set('');
+    this.marketDistrict.set('');
+    this.searchMarketPrices();
+  }
+
+  protected marketKey(price: MarketPrice): string {
+    return `${price.market}|${price.district}|${price.variety}|${price.arrivalDate}`;
+  }
+
+  protected isMarketCompared(price: MarketPrice): boolean {
+    return this.marketCompareKeys().includes(this.marketKey(price));
+  }
+
+  protected toggleCompareMarket(price: MarketPrice): void {
+    const key = this.marketKey(price);
+    this.marketCompareKeys.update(list =>
+      list.includes(key) ? list.filter(k => k !== key) : [...list, key].slice(-4)
+    );
+  }
+
+  protected compareTopMandis(): void {
+    const top = this.marketPrices().slice(0, 3).map(p => this.marketKey(p));
+    this.marketCompareKeys.set(top);
+  }
+
+  protected clearMarketCompare(): void {
+    this.marketCompareKeys.set([]);
+  }
+
+  protected priceDiffFromBest(price: MarketPrice): number | null {
+    const best = this.bestMarketPrice();
+    const bestAmt = best ? (best.modalPrice ?? best.reportedPrice) : null;
+    const currAmt = price.modalPrice ?? price.reportedPrice;
+    if (bestAmt === null || currAmt === null) return null;
+    return Math.round(bestAmt - currAmt);
+  }
+
   protected loc(text: LocalizedText): string {
     return text[this.language.language()];
   }
@@ -760,6 +903,61 @@ export class App implements OnInit {
   protected openPlantById(plantId: number): void {
     this.plantJourney.selectedPlantId.set(plantId);
     this.setPage('plants');
+  }
+
+  protected openAddPlantPage(farmName?: string): void {
+    this.plantJourney.requestAddPlant(farmName || this.selectedHomeFarmName() || undefined);
+    this.setPage('plants');
+  }
+
+  protected deletePlantFromDashboard(id: number): void {
+    this.plantJourney.deletePlant(id);
+  }
+
+  protected startEditProfile(): void {
+    const f = this.auth.farmer();
+    const extras = this.profileExtras();
+    this.profileDraft = {
+      fullName: f?.fullName ?? '',
+      village: f?.village ?? '',
+      taluka: f?.taluka ?? '',
+      district: f?.district ?? '',
+      state: f?.state || 'Gujarat',
+      soil: extras.soil,
+      irrigation: extras.irrigation,
+      waterAvailability: extras.waterAvailability
+    };
+    this.profileEditing.set(true);
+  }
+
+  protected saveProfileEdit(form: NgForm): void {
+    if (form.invalid) return;
+    const extras = {
+      soil: this.profileDraft.soil.trim(),
+      irrigation: this.profileDraft.irrigation,
+      waterAvailability: this.profileDraft.waterAvailability
+    };
+    this.profileExtras.set(extras);
+    this.farmerStorage.write('km-profile-extras', extras);
+    const patch = {
+      fullName: this.profileDraft.fullName.trim(),
+      village: this.profileDraft.village.trim(),
+      taluka: this.profileDraft.taluka.trim(),
+      district: this.profileDraft.district.trim(),
+      state: this.profileDraft.state.trim() || 'Gujarat'
+    };
+    this.auth.updateLocalProfile(patch);
+    const farmer = this.auth.farmer();
+    if (farmer?.farmerId && farmer.mobileNumber) {
+      this.http.put(`${this.apiUrl}/${farmer.farmerId}`, {
+        ...patch,
+        mobileNumber: farmer.mobileNumber,
+        email: farmer.email ?? ''
+      }).subscribe({ error: () => undefined });
+    }
+    this.profileEditing.set(false);
+    this.profileSavedMessage.set(this.txt('પ્રોફાઇલ સુધારાઈ ગઈ છે.', 'प्रोफ़ाइल अपडेट हो गई है।', 'Profile updated successfully.'));
+    setTimeout(() => this.profileSavedMessage.set(''), 3000);
   }
 
   protected openPlantFromNotification(plantId: number, notificationId: string): void {
@@ -891,38 +1089,62 @@ export class App implements OnInit {
   }
 
   protected openCropHealthAssistant(form: NgForm): void {
-    if (form.invalid || this.diseaseScanning()) return;
-    const question = `${this.t('cropHealth.assistantRequest')} ${this.t('cropHealth.crop')}: ${this.healthCrop()}. ${this.t('cropHealth.symptoms')}: ${this.healthSymptoms()}`;
-    if (!this.auth.isAuthenticated()) {
-      this.chatDraft.set(question);
-      this.setPage('assistant');
-      return;
-    }
+    const cropName = this.healthCrop().trim();
+    const symptomsText = this.healthSymptoms().trim();
+    if (!cropName || (!this.selectedImage() && (form.invalid || symptomsText.length < 10)) || this.diseaseScanning()) return;
+
+    const matchedPlant = this.plantJourney.plants().find(p => p.name.toLocaleLowerCase() === cropName.toLocaleLowerCase());
+    const matchedCrop = this.crops().find(c => c.name.toLocaleLowerCase() === cropName.toLocaleLowerCase());
+    const knownAgeDays = matchedPlant
+      ? cropDayForDate(matchedPlant.sowingDate)
+      : matchedCrop ? this.currentCropDay(matchedCrop) : undefined;
+    const knownStageName = matchedCrop ? this.cropStageLabel(matchedCrop) : undefined;
+
     this.diseaseScanning.set(true);
     this.diseaseScanResult.set('');
+    this.diseaseScanReport.set(null);
+
+    const effectiveSymptoms = symptomsText || this.t('scan.startScan');
+    const question = `${this.t('cropHealth.assistantRequest')} ${this.t('cropHealth.crop')}: ${cropName}. ${this.t('cropHealth.symptoms')}: ${effectiveSymptoms}`;
+
+    const finalizeReport = async (backendAiNote: string) => {
+      const { inspectImageDataUrl, buildStructuredPlantScanReport } = await import('./core/crops/plant-photo-scanner');
+      const metrics = this.imagePreview() ? await inspectImageDataUrl(this.imagePreview()!) : null;
+      const report = buildStructuredPlantScanReport({
+        cropName,
+        knownStageName,
+        knownAgeDays,
+        symptoms: symptomsText,
+        metrics,
+        backendAiNote,
+        lang: this.language.language()
+      });
+      this.diseaseScanReport.set(report);
+      this.diseaseScanResult.set(report.spokenSummary);
+      this.diseaseScanning.set(false);
+      if (this.autoSpeak()) this.speakText(report.spokenSummary);
+    };
+
+    if (!this.auth.isAuthenticated()) {
+      void finalizeReport('');
+      return;
+    }
+
     const sendScan = (conversationId: number) => {
       this.assistant.send(conversationId, question, this.language.language(), this.selectedImage() ?? undefined).subscribe({
         next: response => {
-          this.diseaseScanning.set(false);
-          this.diseaseScanResult.set(response.content);
           this.loadConversations();
-          if (this.autoSpeak()) this.speakText(response.content);
+          void finalizeReport(response.content);
         },
-        error: () => {
-          this.diseaseScanning.set(false);
-          this.diseaseScanResult.set(this.t('assistant.safeFollowup'));
-        }
+        error: () => void finalizeReport('')
       });
     };
-    this.assistant.create(`${this.healthCrop()} scan`.slice(0, 80), this.language.language()).subscribe({
+    this.assistant.create(`${cropName} scan`.slice(0, 80), this.language.language()).subscribe({
       next: conv => {
         this.selectedConversationId.set(conv.conversationId);
         sendScan(conv.conversationId);
       },
-      error: () => {
-        this.diseaseScanning.set(false);
-        this.diseaseScanResult.set(this.t('assistant.safeFollowup'));
-      }
+      error: () => void finalizeReport('')
     });
   }
 
@@ -959,7 +1181,13 @@ export class App implements OnInit {
 
   protected saveFarm(): void {
     const id = this.localEditId() ?? Date.now();
-    this.persistList('km-farms', this.farms, this.farmDraft, id);
+    const cleaned = {
+      ...this.farmDraft,
+      name: this.farmDraft.name.trim(),
+      village: this.farmDraft.village.trim()
+    };
+    if (!cleaned.name) return;
+    this.persistList('km-farms', this.farms, cleaned, id);
     this.localDialog.set(null);
   }
 
@@ -979,8 +1207,12 @@ export class App implements OnInit {
   }
 
   protected deleteFarm(id: number): void {
+    const target = this.farms().find(f => f.id === id);
     this.farms.update(items => items.filter(item => item.id !== id));
     this.farmerStorage.write('km-farms', this.farms());
+    if (target && this.selectedHomeFarmName() === target.name) {
+      this.selectedHomeFarmName.set('');
+    }
   }
 
   protected deleteCrop(id: number): void {
@@ -1225,6 +1457,7 @@ export class App implements OnInit {
   protected removeSelectedImage(): void {
     this.selectedImage.set(null);
     this.imagePreview.set(null);
+    this.diseaseScanReport.set(null);
   }
 
   protected speakLatest(): void {
@@ -1312,6 +1545,7 @@ export class App implements OnInit {
     this.messages.set(this.farmerStorage.read('km-chat', []));
     this.expenses.set(this.farmerStorage.read('km-expenses', []));
     this.sales.set(this.farmerStorage.read('km-sales', []));
+    this.profileExtras.set(this.farmerStorage.read('km-profile-extras', { soil: '', irrigation: '', waterAvailability: '' }));
     this.plantJourney.loadForCurrentFarmer();
   }
 

@@ -28,21 +28,36 @@ interface Leaf {
       <path d="M0 143 Q80 128 160 143 T320 136" fill="none" stroke="#c89660" stroke-width="3" />
       <path d="M160 140 V180 M80 138 Q105 158 130 180 M240 137 Q215 158 190 180" fill="none" stroke="#b98354" stroke-width="2" opacity=".7" />
 
-      @if (day < 1) {
-        <!-- Seeds in ploughed soil -->
-        <ellipse cx="148" cy="153" rx="6" ry="3.5" fill="#d9b26f" />
-        <ellipse cx="172" cy="156" rx="6" ry="3.5" fill="#d9b26f" />
+      @if (stageId === 'land_prep') {
+        <!-- Deep plough ridges & basal organic compost -->
+        <rect x="44" y="128" width="232" height="5" rx="2.5" fill="#92400e" opacity=".7" />
+        <ellipse cx="105" cy="146" rx="18" ry="6" fill="#451a03" opacity=".75" />
+        <ellipse cx="215" cy="143" rx="18" ry="6" fill="#451a03" opacity=".75" />
+        <path d="M150 96 L168 136" stroke="#78350f" stroke-width="4" stroke-linecap="round" />
+        <path d="M160 134 L177 129 L173 142 Z" fill="#64748b" />
+      } @else if (stageId === 'seed_treatment') {
+        <!-- Treated seeds & protective bowl -->
+        <ellipse cx="160" cy="126" rx="44" ry="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+        <ellipse cx="144" cy="123" rx="6" ry="4" fill="#16a34a" />
+        <ellipse cx="160" cy="121" rx="6" ry="4" fill="#15803d" />
+        <ellipse cx="176" cy="124" rx="6" ry="4" fill="#22c55e" />
+        <circle cx="160" cy="78" r="18" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5" />
+        <path d="M153 78 L158 83 L168 72" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" />
+      } @else if (stageId === 'sowing' || day < 1) {
+        <!-- Spaced seeds in furrow at proper depth -->
+        <line x1="92" y1="154" x2="228" y2="154" stroke="#facc15" stroke-width="1.5" stroke-dasharray="4 4" />
+        <ellipse cx="102" cy="154" rx="6" ry="3.5" fill="#d9b26f" />
+        <ellipse cx="160" cy="154" rx="6" ry="3.5" fill="#d9b26f" />
+        <ellipse cx="218" cy="154" rx="6" ry="3.5" fill="#d9b26f" />
+        <path d="M102 120 V144 M160 120 V144 M218 120 V144" stroke="#15803d" stroke-width="2" stroke-dasharray="3 2" />
       } @else {
         <!-- Roots underground -->
         <path d="M160 140 Q152 154 143 166 M160 142 Q169 156 178 167 M160 143 V169" fill="none" stroke="#dfc193" stroke-width="2" stroke-linecap="round" opacity=".8" />
-        <!-- Side companion field plants -->
         @if (progress > .15) {
           <path [attr.d]="'M62 137 Q60 ' + (135 - 38 * progress) + ' 62 ' + (135 - 48 * progress)" fill="none" [attr.stroke]="stemColor" stroke-width="3" stroke-linecap="round" opacity=".7" />
           <path [attr.d]="'M258 135 Q260 ' + (133 - 38 * progress) + ' 258 ' + (133 - 48 * progress)" fill="none" [attr.stroke]="stemColor" stroke-width="3" stroke-linecap="round" opacity=".7" />
         }
-        <!-- Main Stem -->
         <path [attr.d]="stemPath" fill="none" [attr.stroke]="stemColor" stroke-linecap="round" [attr.stroke-width]="day <= 5 ? 3.5 : 6" />
-        <!-- Leaves -->
         @for (leaf of leaves; track $index) {
           <ellipse [attr.cx]="leaf.x" [attr.cy]="leaf.y" [attr.rx]="leaf.width" [attr.ry]="leaf.height"
             [attr.transform]="'rotate(' + leaf.rotation + ' ' + leaf.x + ' ' + leaf.y + ')'"
@@ -59,7 +74,18 @@ interface Leaf {
       }
 
       @if (stage === 'development' || stage === 'maturity' || stage === 'harvest') {
-        @if (!isPotato) {
+        @if (isTomato) {
+          <circle cx="146" [attr.cy]="plantTop + 16" r="8" [attr.fill]="stage === 'development' ? '#84cc16' : '#dc2626'" />
+          <circle cx="174" [attr.cy]="plantTop + 20" r="8" [attr.fill]="stage === 'development' ? '#84cc16' : '#ef4444'" />
+          <circle cx="160" [attr.cy]="plantTop - 1" r="7.5" [attr.fill]="stage === 'development' ? '#65a30d' : '#dc2626'" />
+        } @else if (isCotton) {
+          <circle cx="146" [attr.cy]="plantTop + 14" r="8.5" [attr.fill]="stage === 'development' ? '#65a30d' : '#ffffff'" stroke="#cbd5e1" stroke-width="1.5" />
+          <circle cx="175" [attr.cy]="plantTop + 18" r="8.5" [attr.fill]="stage === 'development' ? '#65a30d' : '#ffffff'" stroke="#cbd5e1" stroke-width="1.5" />
+          <circle cx="160" [attr.cy]="plantTop - 2" r="9" [attr.fill]="stage === 'development' ? '#4d7c0f' : '#ffffff'" stroke="#cbd5e1" stroke-width="1.5" />
+        } @else if (isOnion && day / totalDays > .3) {
+          <ellipse cx="160" cy="146" rx="18" ry="13" fill="#be185d" />
+          <ellipse cx="160" cy="144" rx="12" ry="9" fill="#db2777" opacity=".7" />
+        } @else if (!isPotato) {
           <ellipse cx="147" [attr.cy]="plantTop + 16" rx="5.5" ry="8.5" [attr.fill]="stage === 'harvest' ? '#eab308' : '#84cc16'" />
           <ellipse cx="173" [attr.cy]="plantTop + 20" rx="5.5" ry="8.5" [attr.fill]="stage === 'harvest' ? '#eab308' : '#84cc16'" />
           <ellipse cx="160" [attr.cy]="plantTop - 2" rx="6" ry="9" [attr.fill]="stage === 'harvest' ? '#ca8a04' : '#65a30d'" />
@@ -73,7 +99,6 @@ interface Leaf {
       }
 
       @if (stage === 'harvest') {
-        <!-- Cutting / Harvest Sickle Indicator -->
         <g transform="translate(232, 84)">
           <circle cx="24" cy="24" r="21" fill="#ffffff" opacity=".9" />
           <path d="M16 32 L24 24" stroke="#92400e" stroke-width="3.5" stroke-linecap="round" />
@@ -81,8 +106,8 @@ interface Leaf {
         </g>
       }
 
-      <rect x="12" y="12" width="68" height="24" rx="12" fill="#ffffff" opacity=".9" />
-      <text x="46" y="28" text-anchor="middle" fill="#14532d" font-size="11" font-weight="700" font-family="sans-serif">{{ dayLabel }} {{ day }}</text>
+      <rect x="12" y="12" width="76" height="24" rx="12" fill="#ffffff" opacity=".92" />
+      <text x="50" y="28" text-anchor="middle" fill="#14532d" font-size="11" font-weight="700" font-family="sans-serif">{{ dayLabel }} {{ day }}</text>
     </svg>
   `,
   styleUrl: './crop-growth-illustration.component.css'
@@ -92,6 +117,7 @@ export class CropGrowthIllustrationComponent {
   @Input() day = 1;
   @Input() totalDays = 90;
   @Input() stage: CropStage = 'emergence';
+  @Input() stageId = '';
   @Input() altText = '';
   @Input() dayLabel = 'Day';
 
@@ -138,5 +164,20 @@ export class CropGrowthIllustrationComponent {
   get isPotato(): boolean {
     const crop = this.cropName.trim().toLocaleLowerCase();
     return crop.includes('potato') || crop.includes('બટાક') || crop.includes('आलू');
+  }
+
+  get isTomato(): boolean {
+    const crop = this.cropName.trim().toLocaleLowerCase();
+    return crop.includes('tomato') || crop.includes('ટામેટ') || crop.includes('टमाटर');
+  }
+
+  get isCotton(): boolean {
+    const crop = this.cropName.trim().toLocaleLowerCase();
+    return crop.includes('cotton') || crop.includes('કપાસ') || crop.includes('कपास');
+  }
+
+  get isOnion(): boolean {
+    const crop = this.cropName.trim().toLocaleLowerCase();
+    return crop.includes('onion') || crop.includes('ડુંગળ') || crop.includes('प्याज');
   }
 }

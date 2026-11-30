@@ -90,6 +90,10 @@ export class AuthService {
     this.clearSession();
   }
 
+  updateLocalProfile(patch: Partial<FarmerProfile>): void {
+    this.farmerState.update(current => current ? { ...current, ...patch } : current);
+  }
+
   token(): string | null {
     return this.tokenState();
   }

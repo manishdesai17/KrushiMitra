@@ -1,22 +1,22 @@
 @if (plantService.selectedPlant(); as plant) {
-  <!-- INDIVIDUAL PLANT DASHBOARD -->
+  <!-- INDIVIDUAL CROP JOURNEY DASHBOARD (ONE CROP = ONE COMPLETE JOURNEY) -->
   <section class="plant-dashboard">
     <div class="plant-top-actions">
       <button type="button" class="button button-quiet" (click)="closePlantDashboard()">
         <svg lucideArrowLeft [size]="16"></svg>
-        {{ txt('મારા છોડ પર પાછા જાઓ', 'मेरे पौधों पर वापस जाएँ', 'Back to My Plants') }}
+        {{ txt('મારી પાક યાત્રા પર પાછા જાઓ', 'मेरी फसल यात्रा पर वापस जाएँ', 'Back to My Crop Journey') }}
       </button>
       <div class="plant-top-right">
         <button type="button" class="button button-outline" (click)="openAddPlant(plant)">
           <svg lucidePencil [size]="15"></svg> {{ txt('સુધારો', 'संपादित करें', 'Edit') }}
         </button>
         <button type="button" class="button button-quiet danger-btn" (click)="deletePlant(plant)">
-          <svg lucideTrash [size]="15"></svg>
+          <svg lucideTrash [size]="15"></svg> {{ txt('દૂર કરો', 'हटाएँ', 'Remove') }}
         </button>
       </div>
     </div>
 
-    <!-- 2. Plant Header -->
+    <!-- Crop Header -->
     <header class="plant-hero-header">
       <div class="plant-hero-photo">
         <img [src]="plant.photoUrl" [alt]="plant.name" />
@@ -41,9 +41,9 @@
         <div class="plant-meta-grid">
           <div><span>{{ txt('વાવણી તારીખ', 'बुवाई तिथि', 'Sowing Date') }}</span><strong>{{ plant.sowingDate }}</strong></div>
           <div><span>{{ txt('હાલનો તબક્કો', 'वर्तमान चरण', 'Current Stage') }}</span>
-            <strong>@for (s of selectedPlantStages(); track s.id) { @if (s.status === 'current') { {{ loc(s.title) }} } }</strong>
+            <strong>{{ currentPlantStage() ? loc(currentPlantStage()!.title) : '—' }}</strong>
           </div>
-          <div><span>{{ txt('અંદાજિત લણણી', 'अनुमानित कटाई', 'Expected Harvest') }}</span><strong>{{ plant.expectedHarvestDate }}</strong></div>
+          <div><span>{{ txt('અંદાજિત લણણી', 'अनुमानित कटाई', 'Estimated Harvest') }}</span><strong>{{ plant.expectedHarvestDate }}</strong></div>
           <div><span>{{ txt('જમીન વિસ્તાર', 'क्षेत्रफल', 'Farm Area') }}</span><strong>{{ plant.landArea }} {{ plant.areaUnit }}</strong></div>
         </div>
 
@@ -54,7 +54,7 @@
       </div>
     </header>
 
-    <!-- 4. Plant Notification Strip -->
+    <!-- Daily Personalized Crop Notification Strip -->
     @for (notif of plantService.dailyNotifications(); track notif.id) {
       @if (notif.plantId === plant.id) {
         <div class="plant-daily-notif-bar" [class.read]="notif.read">
@@ -64,7 +64,7 @@
             <p>{{ notif.message }}</p>
           </div>
           <button type="button" class="listen-pill" (click)="speak(notif.title + '. ' + notif.message)">
-            <svg lucideVolume2 [size]="14"></svg> {{ txt('સાંભળો', 'सुनें', 'Listen') }}
+            <svg lucideVolume2 [size]="14"></svg> {{ txt('સાંભળો', 'सुनें', 'Play Voice') }}
           </button>
           @if (!notif.read) {
             <button type="button" class="read-pill" (click)="plantService.markNotificationRead(notif.id)">
@@ -75,75 +75,187 @@
       }
     }
 
-    <!-- Section Navigation Tabs -->
+    <!-- 8 Section Navigation Tabs -->
     <nav class="plant-tabs" role="tablist">
-      <button type="button" [class.active]="activeTab() === 'today'" (click)="activeTab.set('today')">✅ {{ txt('આજનું કામ', 'आज का काम', 'Today’s Work') }}</button>
-      <button type="button" [class.active]="activeTab() === 'journey'" (click)="activeTab.set('journey')">🌱 {{ txt('વૃદ્ધિ યાત્રા', 'विकास यात्रा', 'Growth Journey') }}</button>
-      <button type="button" [class.active]="activeTab() === 'photos'" (click)="activeTab.set('photos')">📸 {{ txt('ફોટો પ્રગતિ', 'फोटो प्रगति', 'Photo Progress') }}</button>
-      <button type="button" [class.active]="activeTab() === 'weather'" (click)="activeTab.set('weather')">🌦️ {{ txt('હવામાન અને સમય', 'मौसम व समय', 'Weather & Time') }}</button>
-      <button type="button" [class.active]="activeTab() === 'calendar'" (click)="activeTab.set('calendar')">📅 {{ txt('કેલેન્ડર', 'कैलेंडर', 'Calendar') }}</button>
-      <button type="button" [class.active]="activeTab() === 'health'" (click)="activeTab.set('health')">🛡️ {{ txt('રોગ અને આરોગ્ય', 'रोग व स्वास्थ्य', 'Disease & Health') }}</button>
-      <button type="button" [class.active]="activeTab() === 'market'" (click)="activeTab.set('market')">💰 {{ txt('બજાર ભાવ', 'मंडी भाव', 'Market Prices') }}</button>
+      <button type="button" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">🏡 {{ txt('સારાંશ', 'सारांश', 'Overview') }}</button>
+      <button type="button" [class.active]="activeTab() === 'journey'" (click)="activeTab.set('journey')">🌱 {{ txt('પાક યાત્રા', 'फसल यात्रा', 'Crop Journey') }}</button>
+      <button type="button" [class.active]="activeTab() === 'today'" (click)="activeTab.set('today')">✅ {{ txt('આજનું કામ', 'आज का काम', 'Today’s Activities') }}</button>
+      <button type="button" [class.active]="activeTab() === 'voice'" (click)="activeTab.set('voice')">🎙️ {{ txt('વૉઇસ માર્ગદર્શક', 'वॉइस गाइड', 'Voice Instructor') }}</button>
+      <button type="button" [class.active]="activeTab() === 'weather'" (click)="activeTab.set('weather')">🌦️ {{ txt('હવામાન', 'मौसम', 'Weather') }}</button>
+      <button type="button" [class.active]="activeTab() === 'health'" (click)="activeTab.set('health')">🛡️ {{ txt('પાક આરોગ્ય', 'फसल स्वास्थ्य', 'Crop Health') }}</button>
+      <button type="button" [class.active]="activeTab() === 'calendar'" (click)="activeTab.set('calendar')">📅 {{ txt('કેલેન્ડર', 'कैलेंडर', 'Crop Calendar') }}</button>
+      <button type="button" [class.active]="activeTab() === 'history'" (click)="activeTab.set('history')">📸 {{ txt('ઇતિહાસ અને ભાવ', 'इतिहास व भाव', 'History') }}</button>
     </nav>
 
-    <!-- TAB 1: Today's Farming Activities -->
-    @if (activeTab() === 'today') {
+    <!-- TAB 1: OVERVIEW -->
+    @if (activeTab() === 'overview') {
       <section class="plant-panel">
         <div class="panel-head-row">
           <div>
-            <h2>{{ txt('આજની ખેતી પ્રવૃત્તિઓ — આજે મારે શું કરવું?', 'आज की खेती गतिविधियाँ — आज मुझे क्या करना चाहिए?', 'Today’s Farming Activities — What Should I Do Today?') }}</h2>
-            <p>{{ plant.name }} · {{ txt('દિવસ', 'दिन', 'Day') }} {{ selectedPlantAge() }}</p>
+            <h2>{{ plant.name }} — {{ txt('ખેતી સારાંશ અને આજની દિશા', 'खेती सारांश और आज का मार्गदर्शन', 'Crop Overview & Next Guidance') }}</h2>
+            <p>{{ plant.soilType || txt('માટી નોંધાયેલ નથી', 'मिट्टी दर्ज नहीं', 'Soil not specified') }} · {{ plant.irrigationType || txt('પિયત નોંધાયેલ નથી', 'सिंचाई दर्ज नहीं', 'Irrigation not specified') }} · {{ plant.plantingMethod }}</p>
           </div>
-          <div class="task-stats-chips">
-            <span>{{ txt('કુલ', 'कुल', 'Total') }}: <strong>{{ taskStats().total }}</strong></span>
-            <span class="done">{{ txt('પૂર્ણ', 'पूर्ण', 'Completed') }}: <strong>{{ taskStats().completed }}</strong></span>
-            <span class="pending">{{ txt('બાકી', 'बाकी', 'Pending') }}: <strong>{{ taskStats().pending }}</strong></span>
-            <span class="pct">{{ taskStats().pct }}%</span>
+          <div class="plants-header-actions">
+            <button type="button" class="button button-primary" (click)="selectedStageDetail() && playStageVoice(selectedStageDetail()!)">
+              <svg lucideVolume2 [size]="16"></svg> {{ txt('આજની સલાહ સાંભળો', 'आज की सलाह सुनें', 'Listen Guide') }}
+            </button>
           </div>
         </div>
 
-        <div class="progress-bar"><span [style.width.%]="taskStats().pct"></span></div>
+        <div class="overview-summary-grid">
+          <article class="overview-card">
+            <small>{{ txt('હાલનો તબક્કો', 'वर्तमान चरण', 'Current Stage') }}</small>
+            <strong>{{ currentPlantStage() ? ('#' + currentPlantStage()!.order + ' · ' + loc(currentPlantStage()!.title)) : '—' }}</strong>
+            <p>{{ currentPlantStage() ? loc(currentPlantStage()!.description) : '' }}</p>
+            @if (currentPlantStage(); as st) {
+              <button type="button" class="km-link-btn" (click)="openStageDetail(st.id)">
+                {{ txt('સંપૂર્ણ સૂચના વાંચો / સાંભળો', 'पूरी जानकारी देखें / सुनें', 'Open Full Stage Guide') }} <svg lucideArrowUpRight [size]="14"></svg>
+              </button>
+            }
+          </article>
 
-        <div class="daily-tasks-list">
-          @for (task of selectedPlantTasks(); track task.key) {
-            <label class="daily-task-card" [class.completed]="task.completed">
-              <input type="checkbox" [checked]="task.completed" (change)="toggleDailyTask(plant, task.key)" />
-              <div class="task-body">
-                <div class="task-top">
-                  <span class="slot-badge">{{ task.slotLabel }}</span>
-                  <span class="imp-badge" [class.high]="task.importance === 'high'">
-                    {{ task.importance === 'high' ? txt('મહત્વનું', 'ज़रूरी', 'Important') : txt('સામાન્ય', 'सामान्य', 'Routine') }}
-                  </span>
-                </div>
-                <strong>{{ task.title }}</strong>
-                <p>{{ task.explanation }}</p>
-                <small>{{ txt('કારણ', 'कारण', 'Why') }}: {{ task.reason }}</small>
+          <article class="overview-card">
+            <small>{{ txt('આજની કામગીરી પ્રગતિ', 'आज के कार्य प्रगति', 'Today’s Progress') }}</small>
+            <strong>{{ taskStats().completed }} / {{ taskStats().total }} ({{ taskStats().pct }}%)</strong>
+            <p>{{ txt('બાકી કામ', 'बाकी कार्य', 'Pending activities') }}: {{ taskStats().pending }}</p>
+            <button type="button" class="km-link-btn" (click)="activeTab.set('today')">
+              {{ txt('આજનું કામ ખોલો', 'आज का काम खोलें', 'Open Today’s Tasks') }} <svg lucideArrowUpRight [size]="14"></svg>
+            </button>
+          </article>
+
+          <article class="overview-card">
+            <small>{{ txt('સ્થાનિક હવામાન', 'स्थानीय मौसम', 'Location Weather') }}</small>
+            @if (currentPlantWeather(); as w) {
+              <strong>{{ w.temperature }}°C · 💧 {{ w.rainProbability }}%</strong>
+              <p>{{ txt('ભેજ', 'नमी', 'Humidity') }} {{ w.humidity }}% · {{ txt('પવન', 'हवा', 'Wind') }} {{ w.windSpeed }} km/h</p>
+            } @else {
+              <strong>{{ txt('લોડ થઈ રહ્યું છે / ઉપલબ્ધ નથી', 'लोड हो रहा है / उपलब्ध नहीं', 'Tap Weather to load') }}</strong>
+              <p>{{ plant.village || plant.district || plant.state }}</p>
+            }
+            <button type="button" class="km-link-btn" (click)="activeTab.set('weather')">
+              {{ txt('હવામાન અને ચેતવણી', 'मौसम व चेतावनी', 'Weather Details') }} <svg lucideArrowUpRight [size]="14"></svg>
+            </button>
+          </article>
+        </div>
+
+        @if (weatherAlerts().length > 0) {
+          <div class="weather-alerts-stack">
+            @for (alert of weatherAlerts(); track alert.title) {
+              <div class="warn-banner">
+                <strong>{{ alert.title }}:</strong> {{ alert.message }} <em>({{ alert.action }})</em>
               </div>
-            </label>
-          }
-        </div>
+            }
+          </div>
+        }
+
+        @if (plant.farmDetails) {
+          <div class="farm-note-box"><strong>{{ txt('ખેતર વિગત', 'खेत विवरण', 'Farm Notes') }}:</strong> {{ plant.farmDetails }}</div>
+        }
       </section>
     }
 
-    <!-- TAB 2: Crop-Specific 9-Stage Growth Journey -->
+    <!-- TAB 2: COMPLETE 10-STAGE CROP JOURNEY & 15-POINT STAGE INSTRUCTION PAGE -->
     @if (activeTab() === 'journey') {
       <section class="plant-panel">
         <div class="panel-head-row">
           <div>
-            <h2>{{ txt('છોડની સંપૂર્ણ વૃદ્ધિ યાત્રા', 'पौधे की संपूर्ण विकास यात्रा', 'Plant Growth Journey') }}</h2>
-            <p>{{ plant.name }} · {{ plant.cycleDays }} {{ txt('દિવસનું ચક્ર', 'दिन का चक्र', 'day crop-specific schedule') }}</p>
+            <h2>{{ txt('વાવણીથી લણણી — 10 તબક્કાની પાક યાત્રા', 'बुवाई से कटाई — 10 चरणों की फसल यात्रा', '10-Stage Crop Journey (Sowing to Harvesting)') }}</h2>
+            <p>{{ plant.name }} · {{ plant.cycleDays }} {{ txt('દિવસનું ચક્ર — કોઈપણ તબક્કા પર ક્લિક કરી સંપૂર્ણ સૂચના અને વૉઇસ જુઓ', 'दिन का चक्र — किसी भी चरण पर क्लिक कर पूरी विधि व वॉइस देखें', 'day schedule — click any stage for step-by-step instructions & voice guide') }}</p>
           </div>
         </div>
 
+        <!-- Detailed 15-Point Stage Instruction Card -->
+        @if (selectedStageDetail(); as detail) {
+          <article class="stage-instruction-sheet">
+            <div class="stage-sheet-head">
+              <div>
+                <span class="stage-age-chip">{{ detail.cropAgeText }} · {{ detail.expectedDuration }}</span>
+                <h3>{{ detail.stageName }}</h3>
+                <p>{{ detail.stageDescription }}</p>
+              </div>
+              <div class="voice-controls-bar">
+                <button type="button" class="button button-primary" (click)="playStageVoice(detail)">
+                  <svg lucidePlay [size]="15"></svg> {{ txt('સંપૂર્ણ સૂચના સાંભળો', 'पूरी जानकारी सुनें', 'Play Instruction') }}
+                </button>
+                @if (speech.isSpeaking() && !speech.isPaused()) {
+                  <button type="button" class="button button-outline" (click)="speech.pause()">
+                    <svg lucidePause [size]="15"></svg> {{ txt('થોભો', 'रोकें', 'Pause') }}
+                  </button>
+                }
+                @if (speech.isPaused()) {
+                  <button type="button" class="button button-outline" (click)="speech.resume()">
+                    <svg lucidePlay [size]="15"></svg> {{ txt('ફરી શરૂ', 'जारी रखें', 'Resume') }}
+                  </button>
+                }
+                @if (speech.isSpeaking() || speech.isPaused()) {
+                  <button type="button" class="button button-quiet" (click)="speech.stopSpeaking()">
+                    <svg lucideSquare [size]="14"></svg> {{ txt('બંધ કરો', 'बंद करें', 'Stop') }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="stage-sheet-visual">
+              <app-crop-growth-illustration
+                [cropName]="plant.name"
+                [day]="selectedPlantAge()"
+                [totalDays]="plant.cycleDays"
+                [stage]="currentPlantStage()?.visualStage || 'vegetative'"
+                [stageId]="detail.stageId"
+                [altText]="detail.stageName"
+                [dayLabel]="txt('દિવસ', 'दिन', 'Day')" />
+              <div class="stage-caption-box">
+                <strong>📸 {{ txt('દ્રશ્ય માર્ગદર્શન', 'दृश्य मार्गदर्शन', 'Visual Guidance') }}:</strong>
+                <p>{{ detail.imageCaption }}</p>
+                <div class="healthy-vs-problem">
+                  <span class="h-cue">✅ {{ txt('તંદુરસ્ત', 'स्वस्थ', 'Healthy') }}: {{ detail.healthySign }}</span>
+                  <span class="p-cue">⚠️ {{ txt('સમસ્યા સંકેત', 'समस्या संकेत', 'Issue Sign') }}: {{ detail.problemSign }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-detail-grid">
+              <div><strong>🌱 {{ txt('આ તબક્કામાં શું થાય છે?', 'इस चरण में क्या होता है?', 'What Happens During This Stage') }}</strong><p>{{ detail.whatHappens }}</p></div>
+              <div><strong>👨‍🌾 {{ txt('ખેડૂતે શું કરવું?', 'किसान को क्या करना है?', 'What Farmer Needs to Do') }}</strong><p>{{ detail.whatFarmerNeedsToDo }}</p></div>
+              <div><strong>🧰 {{ txt('જરૂરી સાધન અને સામગ્રી', 'आवश्यक सामग्री व औज़ार', 'Required Materials & Tools') }}</strong><p>{{ detail.materialsAndTools }}</p></div>
+              <div><strong>💧 {{ txt('પાણીની જરૂરિયાત', 'पानी की आवश्यकता', 'Water Requirements') }}</strong><p>{{ detail.waterRequirements }}</p></div>
+              <div><strong>🌿 {{ txt('ખાતર અને પોષણ માર્ગદર્શન', 'खाद व पोषण मार्गदर्शन', 'Fertilizer / Nutrient Guidance') }}</strong><p>{{ detail.nutrientGuidance }}</p></div>
+              <div><strong>🐛 {{ txt('સામાન્ય સમસ્યાઓ અને રોગ', 'सामान्य समस्याएँ व रोग', 'Common Problems') }}</strong><p>{{ detail.commonProblems }}</p></div>
+              <div><strong>🛡️ {{ txt('બચાવના ઉપાયો', 'रोकथाम के उपाय', 'Prevention Methods') }}</strong><p>{{ detail.preventionMethods }}</p></div>
+              <div><strong>⚠️ {{ txt('મહત્વની સાવચેતીઓ', 'महत्वपूर्ण सावधानियाँ', 'Important Precautions') }}</strong><p>{{ detail.precautions }}</p></div>
+            </div>
+
+            <!-- Step-by-Step Instructions with Sentence-by-Sentence Voice Highlighting -->
+            <div class="step-by-step-box">
+              <h4>📋 {{ txt('ક્રમશઃ પગલાં (વૉઇસ સાથે)', 'क्रमशः चरणबद्ध निर्देश (आवाज़ सहित)', 'Step-by-Step Instructions (Interactive Voice)') }}</h4>
+              @for (line of detail.voiceScript; track $index) {
+                <div class="voice-sentence-row"
+                  [class.speaking-now]="speech.activeTrackId() === ('stage:' + detail.stageId) && speech.activeSentenceIndex() === $index">
+                  <p>{{ line }}</p>
+                  <button type="button" class="listen-pill" (click)="playStepVoice(line, $index, 'stage:' + detail.stageId)">
+                    <svg lucideVolume2 [size]="14"></svg> {{ txt('સાંભળો', 'सुनें', 'Play') }}
+                  </button>
+                </div>
+              }
+            </div>
+
+            <div class="next-stage-banner">
+              <strong>⏭️ {{ detail.nextStageInfo }}</strong>
+            </div>
+          </article>
+        }
+
+        <!-- Interactive 10-Stage Timeline Selector -->
         <div class="stages-timeline">
           @for (stage of selectedPlantStages(); track stage.id) {
-            <article class="stage-card" [class]="stage.status">
+            <article class="stage-card" [class]="stage.status" [class.selected-stage]="selectedStageDetail()?.stageId === stage.id" (click)="openStageDetail(stage.id)">
               <div class="stage-visual-col">
                 <app-crop-growth-illustration
                   [cropName]="plant.name"
                   [day]="stage.status === 'current' ? selectedPlantAge() : stage.endDay"
                   [totalDays]="plant.cycleDays"
                   [stage]="stage.visualStage"
+                  [stageId]="stage.id"
                   [altText]="loc(stage.title)"
                   [dayLabel]="txt('દિવસ', 'दिन', 'Day')" />
               </div>
@@ -160,6 +272,7 @@
                 <div class="stage-activity-box">
                   <strong>{{ txt('મુખ્ય કામગીરી', 'मुख्य कार्य', 'Key Activities') }}:</strong> {{ loc(stage.activities) }}
                 </div>
+                <span class="card-open-link">{{ txt('સંપૂર્ણ સૂચના અને વૉઇસ ખોલો', 'पूरी विधि व वॉइस खोलें', 'View Full Instructions & Listen') }} <svg lucideArrowUpRight [size]="14"></svg></span>
               </div>
             </article>
           }
@@ -167,20 +280,275 @@
       </section>
     }
 
-    <!-- TAB 3: Current Status & Photo Progress Timeline -->
-    @if (activeTab() === 'photos') {
+    <!-- TAB 3: TODAY'S FARMING ACTIVITIES -->
+    @if (activeTab() === 'today') {
       <section class="plant-panel">
         <div class="panel-head-row">
           <div>
-            <h2>{{ txt('છોડની વર્તમાન સ્થિતિ અને ફોટો ઇતિહાસ', 'वर्तमान स्थिति और फोटो इतिहास', 'Current Plant Status & Photo Timeline') }}</h2>
-            <p>{{ txt('દૈનિક અથવા સમયાંતરે નવો ફોટો ઉમેરી અગાઉની સ્થિતિ સાથે સરખાવો.', 'नया फोटो जोड़कर पिछली स्थिति से तुलना करें।', 'Upload progress photos and compare previous vs. current condition.') }}</p>
+            <h2>{{ plant.name }} — {{ txt('દિવસ', 'दिन', 'Day') }} {{ selectedPlantAge() }}: {{ txt('આજની ખેતી પ્રવૃત્તિઓ', 'आज की खेती गतिविधियाँ', 'Today’s Farming Activities') }}</h2>
+            <p>{{ txt('તમારા પાક, હાલના તબક્કા અને લાઇવ હવામાન મુજબ આજના કામ.', 'आपकी फसल, वर्तमान चरण व मौसम के अनुसार आज के कार्य।', 'Personalized to your crop, growth stage & live weather.') }}</p>
+          </div>
+          <div class="task-stats-chips">
+            <span>{{ txt('કુલ', 'कुल', 'Total') }}: <strong>{{ taskStats().total }}</strong></span>
+            <span class="done">{{ txt('પૂર્ણ', 'पूर्ण', 'Completed') }}: <strong>{{ taskStats().completed }}</strong></span>
+            <span class="pending">{{ txt('બાકી', 'बाकी', 'Pending') }}: <strong>{{ taskStats().pending }}</strong></span>
+            <span class="pct">{{ taskStats().pct }}%</span>
           </div>
         </div>
 
+        <div class="progress-bar"><span [style.width.%]="taskStats().pct"></span></div>
+
+        <div class="voice-controls-bar">
+          <button type="button" class="button button-primary" (click)="playAllTodayVoice(plant)">
+            <svg lucideVolume2 [size]="16"></svg> {{ txt('આજના બધા કામ સાંભળો', 'आज के सभी कार्य सुनें', 'Listen All Today’s Tasks') }}
+          </button>
+          @if (speech.isSpeaking() || speech.isPaused()) {
+            <button type="button" class="button button-quiet" (click)="speech.stopSpeaking()">
+              <svg lucideSquare [size]="14"></svg> {{ txt('બંધ કરો', 'बंद करें', 'Stop') }}
+            </button>
+          }
+        </div>
+
+        <div class="daily-tasks-list">
+          @for (task of selectedPlantTasks(); track task.key) {
+            <div class="daily-task-card" [class.completed]="task.completed">
+              <input type="checkbox" [checked]="task.completed" (change)="toggleDailyTask(plant, task.key)" [attr.aria-label]="task.title" />
+              <div class="task-body">
+                <div class="task-top">
+                  <span class="slot-badge">⏰ {{ task.recommendedTime }}</span>
+                  <span class="imp-badge" [class.high]="task.importance === 'high'">
+                    {{ task.importance === 'high' ? txt('મહત્વનું', 'ज़रूरी', 'High Priority') : txt('સામાન્ય', 'सामान्य', 'Routine') }}
+                  </span>
+                </div>
+                <strong>{{ task.title }}</strong>
+                <p>{{ task.explanation }}</p>
+                <small>🧰 <strong>{{ txt('સામગ્રી', 'सामग्री', 'Materials') }}:</strong> {{ task.materials }}</small>
+                <small>💡 <strong>{{ txt('કારણ', 'कारण', 'Why') }}:</strong> {{ task.reason }}</small>
+                <div class="task-action-row">
+                  <button type="button" class="listen-pill" (click)="speak(task.title + '. ' + task.explanation + ' ' + task.reason)">
+                    <svg lucideVolume2 [size]="14"></svg> {{ txt('સાંભળો', 'सुनें', 'Play Voice') }}
+                  </button>
+                  <button type="button" class="read-pill" (click)="toggleDailyTask(plant, task.key)">
+                    <svg lucideCheck [size]="14"></svg> {{ task.completed ? txt('પૂર્ણ થયું', 'पूर्ण', 'Completed') : txt('પૂર્ણ માર્ક કરો', 'पूर्ण चिह्नित करें', 'Mark as Completed') }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- TAB 4: DEDICATED VOICE INSTRUCTOR -->
+    @if (activeTab() === 'voice') {
+      <section class="plant-panel">
+        <div class="panel-head-row">
+          <div>
+            <h2>🎙️ {{ txt('વૉઇસ માર્ગદર્શક — દરેક સૂચના સાંભળો', 'वॉइस गाइड — हर निर्देश सुनें', 'Voice Instructor — Listen Step by Step') }}</h2>
+            <p>{{ txt('તમારી પસંદ કરેલ ભાષા (ગુજરાતી / હિન્દી / અંગ્રેજી) માં સંપૂર્ણ ખેતી માર્ગદર્શન.', 'आपकी चुनी भाषा (गुजराती / हिंदी / अंग्रेज़ी) में पूरी खेती गाइड सुनें।', 'Natural audio narration in your selected profile language with live sentence highlighting.') }}</p>
+          </div>
+          @if (selectedStageDetail(); as detail) {
+            <div class="voice-controls-bar">
+              <button type="button" class="button button-primary" (click)="playStageVoice(detail)">
+                <svg lucidePlay [size]="15"></svg> {{ txt('શરૂ કરો / ફરી સાંભળો', 'शुरू / दोबारा सुनें', 'Play / Replay') }}
+              </button>
+              @if (speech.isSpeaking() && !speech.isPaused()) {
+                <button type="button" class="button button-outline" (click)="speech.pause()">
+                  <svg lucidePause [size]="15"></svg> {{ txt('થોભો', 'रोकें', 'Pause') }}
+                </button>
+              }
+              @if (speech.isPaused()) {
+                <button type="button" class="button button-outline" (click)="speech.resume()">
+                  <svg lucidePlay [size]="15"></svg> {{ txt('ફરી શરૂ', 'जारी रखें', 'Resume') }}
+                </button>
+              }
+              <button type="button" class="button button-quiet" (click)="speech.stopSpeaking()">
+                <svg lucideSquare [size]="14"></svg> {{ txt('બંધ કરો', 'बंद करें', 'Stop') }}
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="stage-picker-pills">
+          @for (stage of selectedPlantStages(); track stage.id) {
+            <button type="button" [class.active]="selectedStageDetail()?.stageId === stage.id" (click)="selectedStageId.set(stage.id)">
+              #{{ stage.order }} {{ loc(stage.title) }}
+            </button>
+          }
+        </div>
+
+        @if (selectedStageDetail(); as detail) {
+          <div class="step-by-step-box">
+            <h3>{{ plant.name }} — {{ detail.stageName }}</h3>
+            @for (sentence of detail.voiceScript; track $index) {
+              <div class="voice-sentence-row"
+                [class.speaking-now]="speech.activeTrackId() === ('stage:' + detail.stageId) && speech.activeSentenceIndex() === $index">
+                <p>{{ sentence }}</p>
+                <button type="button" class="listen-pill" (click)="playStepVoice(sentence, $index, 'stage:' + detail.stageId)">
+                  <svg lucideVolume2 [size]="14"></svg> {{ txt('આ પગલું સાંભળો', 'यह चरण सुनें', 'Play Step') }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- TAB 5: SMART WEATHER MONITORING -->
+    @if (activeTab() === 'weather') {
+      <section class="plant-panel">
+        <div class="panel-head-row">
+          <div>
+            <h2>{{ txt('ખેતરનું હવામાન અને પાક-વિશિષ્ટ સલાહ', 'खेत का मौसम और फसल-विशिष्ट सलाह', 'Smart Farm Weather Monitoring') }}</h2>
+            <p>{{ plant.village || plant.district || plant.state }}</p>
+          </div>
+          <button type="button" class="button button-primary" [disabled]="weatherLoading()" (click)="loadPlantWeather(plant)">
+            {{ weatherLoading() ? txt('લોડ થઈ રહ્યું છે...', 'लोड हो रहा है...', 'Loading...') : txt('હવામાન તાજું કરો', 'मौसम ताज़ा करें', 'Refresh Weather') }}
+          </button>
+        </div>
+
+        @if (weatherError()) {
+          <div class="warn-banner">{{ weatherError() }}</div>
+        }
+
+        @if (currentPlantWeather(); as w) {
+          @if (weatherAlerts().length > 0) {
+            <div class="weather-alerts-stack">
+              @for (alert of weatherAlerts(); track alert.title) {
+                <div class="warn-banner">
+                  <strong>{{ alert.title }}:</strong> {{ alert.message }} — <strong>{{ alert.action }}</strong>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="plant-weather-metrics">
+            <div><span>{{ txt('હાલનું તાપમાન', 'वर्तमान तापमान', 'Current Temp') }}</span><strong>{{ w.temperature }}°C</strong></div>
+            <div><span>{{ txt('ઓછું / વધુ', 'न्यूनतम / अधिकतम', 'Min / Max') }}</span><strong>{{ w.tempMin }}° / {{ w.tempMax }}°C</strong></div>
+            <div><span>{{ txt('વરસાદની શક્યતા', 'बारिश संभावना', 'Rain Chance') }}</span><strong>{{ w.rainProbability }}% ({{ w.daily[0]?.precipitationMm ?? 0 }} mm)</strong></div>
+            <div><span>{{ txt('ભેજ', 'नमी', 'Humidity') }}</span><strong>{{ w.humidity }}%</strong></div>
+            <div><span>{{ txt('પવન', 'हवा', 'Wind') }}</span><strong>{{ w.windSpeed }} km/h ({{ w.windDirection }}°)</strong></div>
+            <div><span>{{ txt('વાદળ', 'बादल', 'Clouds') }}</span><strong>{{ w.cloudCover }}%</strong></div>
+            <div><span>{{ txt('સૂર્યોદય / સૂર્યાસ્ત', 'सूर्योदय / सूर्यास्त', 'Sunrise / Sunset') }}</span><strong>{{ w.sunrise }} / {{ w.sunset }}</strong></div>
+            <div><span>{{ txt('સ્થાનિક સમય', 'स्थानीय समय', 'Local Time') }}</span><strong>{{ w.localTime }}</strong></div>
+          </div>
+
+          <h3>{{ txt('7 દિવસનું અનુમાન', '7 दिन का पूर्वानुमान', '7-Day Forecast') }}</h3>
+          <div class="forecast-mini-grid">
+            @for (d of w.daily; track d.date) {
+              <div class="forecast-mini-card">
+                <strong>{{ d.date }}</strong>
+                <span>{{ d.tempMax }}° / {{ d.tempMin }}°C</span>
+                <small>💧 {{ d.rainProbability }}% ({{ d.precipitationMm }} mm)</small>
+              </div>
+            }
+          </div>
+        } @else if (!weatherLoading()) {
+          <p class="muted-note">{{ txt('આ સ્થાન માટે લાઇવ હવામાન ઉપલબ્ધ નથી; ઉપરનું બટન દબાવી ફરી પ્રયાસ કરો.', 'इस स्थान का लाइव मौसम उपलब्ध नहीं है; ऊपर बटन दबाकर पुनः प्रयास करें।', 'Live weather information is unavailable right now. Tap Refresh Weather above.') }}</p>
+        }
+
+        <h3>{{ txt('શ્રેષ્ઠ ખેતી સમય (લાઇવ હવામાન મુજબ)', 'सर्वोत्तम खेती समय', 'Crop & Spray Safety Timing') }}</h3>
+        <div class="best-time-table">
+          @for (row of bestFarmingTimings(currentPlantWeather()); track row.activity) {
+            <div class="best-time-row" [class.warn]="row.status === 'warn'">
+              <strong>{{ row.activity }}</strong>
+              <span>{{ row.timing }}</span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- TAB 6: SMART CROP PROBLEM DETECTION -->
+    @if (activeTab() === 'health') {
+      <section class="plant-panel">
+        <div class="panel-head-row">
+          <div>
+            <h2>{{ plant.name }} — {{ txt('પાક આરોગ્ય અને રોગ તપાસ', 'फसल स्वास्थ्य और समस्या जाँच', 'Crop Health Check') }}</h2>
+            <p>{{ txt('આ AI તપાસ અંતિમ નિદાન નથી; અનિશ્ચિત સ્થિતિમાં કૃષિ અધિકારી / KVK ની ખાતરી કરો.', 'यह अंतिम निदान नहीं है; अनिश्चित स्थिति में KVK / कृषि अधिकारी से पुष्टि करें।', 'Preliminary analysis only — if uncertain, consult a local KVK / agricultural officer. Never use unverified pesticide doses.') }}</p>
+          </div>
+        </div>
+
+        <div class="disease-form-box">
+          <input type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" capture="environment" (change)="onDiseasePhotoPicked($event)" />
+          @if (diseasePhotoPreview()) {
+            <img class="upload-thumb-preview" [src]="diseasePhotoPreview()" alt="" />
+          }
+          <textarea [ngModel]="diseaseSymptoms()" (ngModelChange)="diseaseSymptoms.set($event)" name="plantDiseaseSymptoms" rows="3" [placeholder]="txt('પીળા પાન, ટપકા, જીવાત, મૂળનો સડો, ફૂલ ખરવા કે વૃદ્ધિ સમસ્યા લખો...', 'पीली पत्तियाँ, धब्बे, कीट, जड़ समस्या या फूल झड़ने का विवरण लिखें...', 'Describe yellow leaves, spots, pests, flower drop, root or water issues...')"></textarea>
+          <button type="button" class="button button-primary" [disabled]="diseaseSymptoms().trim().length < 5 || diseaseLoading()" (click)="runPlantDiseaseCheck(plant)">
+            {{ diseaseLoading() ? txt('તપાસ ચાલુ...', 'जाँच जारी...', 'Checking...') : txt('પાક સમસ્યા તપાસો', 'फसल समस्या जाँचें', 'Check Crop Health') }}
+          </button>
+        </div>
+
+        @if (diseaseLatestNote()) {
+          <div class="ai-photo-note"><strong>⚠️ {{ txt('AI માર્ગદર્શન (નિદાન નથી)', 'AI मार्गदर्शन (अंतिम निदान नहीं)', 'Preliminary AI Guidance (Not Guaranteed Diagnosis)') }}:</strong> {{ diseaseLatestNote() }}</div>
+        }
+      </section>
+    }
+
+    <!-- TAB 7: CROP CALENDAR & HARVEST ESTIMATE ADJUSTMENT -->
+    @if (activeTab() === 'calendar') {
+      <section class="plant-panel">
+        <div class="panel-head-row">
+          <div>
+            <h2>{{ txt('પાક કેલેન્ડર અને સમયરેખા', 'फसल कैलेंडर व समयरेखा', 'Crop Calendar & Growth Timeline') }}</h2>
+            <p>{{ txt('વાવણી તારીખ', 'बुवाई तिथि', 'Sowing Date') }}: <strong>{{ plant.sowingDate }}</strong> · {{ txt('ઉંમર', 'आयु', 'Age') }}: <strong>{{ selectedPlantAge() }} {{ txt('દિવસ', 'दिन', 'Days') }}</strong></p>
+          </div>
+          <div class="calendar-filter-pills">
+            <button type="button" [class.active]="calendarFilter() === 'all'" (click)="calendarFilter.set('all')">{{ txt('બધા', 'सभी', 'All') }}</button>
+            <button type="button" [class.active]="calendarFilter() === 'upcoming'" (click)="calendarFilter.set('upcoming')">{{ txt('આગામી', 'आगामी', 'Upcoming') }}</button>
+            <button type="button" [class.active]="calendarFilter() === 'completed'" (click)="calendarFilter.set('completed')">{{ txt('પૂર્ણ', 'पूर्ण', 'Completed') }}</button>
+          </div>
+        </div>
+
+        <div class="harvest-adjust-box">
+          <label>
+            <span>📅 {{ txt('અંદાજિત લણણી તારીખ સુધારો (જો પાક વહેલો/મોડો હોય તો):', 'अनुमानित कटाई तिथि बदलें (वास्तविक बढ़वार अनुसार):', 'Adjust Estimated Harvest Date (if crop growth differs):') }}</span>
+            <input type="date" [ngModel]="plant.expectedHarvestDate" (ngModelChange)="adjustHarvestDate(plant, $event)" name="adjustHarvestDate" />
+          </label>
+          <small>{{ txt('બધી તારીખો ખેતર અને હવામાન મુજબ અંદાજિત છે.', 'सभी तिथियाँ खेत व मौसम अनुसार अनुमानित हैं।', 'All milestone dates are estimates based on crop cycle & sowing date.') }}</small>
+        </div>
+
+        <form class="calendar-add-form" (ngSubmit)="saveCalendarEvent(plant)">
+          <input type="date" [(ngModel)]="calendarEventDraft.date" name="calDate" required />
+          <input [(ngModel)]="calendarEventDraft.title" name="calTitle" required [placeholder]="txt('નવું રીમાઇન્ડર / પ્રવૃત્તિ લખો', 'नया रिमाइंडर लिखें', 'Add custom reminder or farm activity')" />
+          <button type="submit" class="button button-primary">{{ editingCalendarId() ? txt('અપડેટ કરો', 'अपडेट करें', 'Update') : txt('ઉમેરો', 'जोड़ें', 'Add') }}</button>
+        </form>
+
+        <div class="calendar-list">
+          @for (ev of combinedCalendarEvents(); track ev.id + '-' + ev.date) {
+            <article class="calendar-row" [class.done]="ev.completed">
+              <input type="checkbox" [checked]="ev.completed" [disabled]="ev.isAuto" (change)="toggleCalendarEvent(plant, ev)" />
+              <div class="cal-copy">
+                <strong>{{ ev.title }}</strong>
+                <small>{{ ev.date }} · {{ ev.isAuto ? txt('અંદાજિત શેડ્યૂલ', 'अनुमानित शेड्यूल', 'Estimated Schedule') : txt('વ્યક્તિગત', 'व्यक्तिगत', 'Custom') }}</small>
+              </div>
+              @if (!ev.isAuto) {
+                <button type="button" class="icon-button" (click)="editCalendarEvent(ev)" [attr.aria-label]="txt('સુધારો', 'संपादित करें', 'Edit')">
+                  <svg lucidePencil [size]="15"></svg>
+                </button>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- TAB 8: HISTORY (PHOTO PROGRESS, ACTIVITY LOG, DISEASE HISTORY & MANDI PRICES) -->
+    @if (activeTab() === 'history') {
+      <section class="plant-panel">
+        <div class="panel-head-row">
+          <div>
+            <h2>{{ txt('પાક ફોટો પ્રગતિ, કામગીરી અને મંડી ભાવ ઇતિહાસ', 'फोटो प्रगति, कार्य इतिहास व मंडी भाव', 'Crop Photo History, Activity Log & Mandi Prices') }}</h2>
+            <p>{{ txt('નવા ફોટા ઉમેરી તારીખ મુજબ સરખાવો અને પાછલા દિવસોની કામગીરી જુઓ.', 'नए फोटो जोड़कर तुलना करें और पिछले कार्यों का इतिहास देखें।', 'Track dated crop photos, daily activity logs, disease reports, and live market rates.') }}</p>
+          </div>
+        </div>
+
+        <!-- Upload Progress Photo -->
         <div class="photo-upload-box">
           <div class="photo-upload-inputs">
             <input type="file" #progressPhotoInput accept="image/jpeg,image/png,.jpg,.jpeg,.png" capture="environment" (change)="onProgressPhotoPicked($event)" />
-            <input [ngModel]="photoStageDraft()" (ngModelChange)="photoStageDraft.set($event)" name="photoStage" [placeholder]="txt('તબક્કો (દા.ત. ફૂલ અવસ્થા)', 'चरण (जैसे फूल अवस्था)', 'Stage label (e.g. Seedling)')" />
+            <input [ngModel]="photoStageDraft()" (ngModelChange)="photoStageDraft.set($event)" name="photoStage" [placeholder]="txt('તબક્કો (દા.ત. ફૂલ અવસ્થા)', 'चरण (जैसे फूल अवस्था)', 'Stage label (e.g. Flowering)')" />
             <input [ngModel]="photoNoteDraft()" (ngModelChange)="photoNoteDraft.set($event)" name="photoNote" [placeholder]="txt('નોંધ (પાનનો રંગ, વૃદ્ધિ વગેરે)', 'नोट (पत्तों का रंग, बढ़वार)', 'Observation note')" />
           </div>
           @if (photoPreviewDraft()) {
@@ -195,11 +563,10 @@
             </button>
           </div>
           @if (photoAiMessage()) {
-            <div class="ai-photo-note"><strong>⚠️ {{ txt('AI અવલોકન (અંતિમ નિદાન નથી)', 'AI अवलोकन (अंतिम निदान नहीं)', 'AI Observation (Not a guaranteed diagnosis)') }}:</strong> {{ photoAiMessage() }}</div>
+            <div class="ai-photo-note"><strong>⚠️ {{ txt('AI અવલોકન (અંતિમ નિદાન નથી)', 'AI अवलोकन (अंतिम निदान नहीं)', 'AI Observation (Not guaranteed diagnosis)') }}:</strong> {{ photoAiMessage() }}</div>
           }
         </div>
 
-        <!-- Side-by-Side Previous vs Current Comparison -->
         @if (plant.photos.length >= 1) {
           <div class="photo-compare-grid">
             <div class="compare-slot">
@@ -231,145 +598,38 @@
               }
             </div>
           </div>
+
+          <div class="photo-timeline-strip">
+            @for (p of plant.photos; track p.id) {
+              <article class="photo-timeline-card">
+                <img [src]="p.imageDataUrl" [alt]="p.stageLabel" />
+                <strong>{{ p.date }}</strong>
+                <span>{{ p.stageLabel }}</span>
+                <small>{{ p.note }}</small>
+              </article>
+            }
+          </div>
         }
 
-        <!-- Chronological Timeline -->
-        <div class="photo-timeline-strip">
-          @for (p of plant.photos; track p.id) {
-            <article class="photo-timeline-card">
-              <img [src]="p.imageDataUrl" [alt]="p.stageLabel" />
-              <strong>{{ p.date }}</strong>
-              <span>{{ p.stageLabel }}</span>
-              <small>{{ p.note }}</small>
-            </article>
-          }
-        </div>
-      </section>
-    }
-
-    <!-- TAB 4: Smart Weather & Best Farming Time -->
-    @if (activeTab() === 'weather') {
-      <section class="plant-panel">
-        <div class="panel-head-row">
-          <div>
-            <h2>{{ txt('ખેતરનું હવામાન અને શ્રેષ્ઠ ખેતી સમય', 'खेत का मौसम और सर्वोत्तम समय', 'Farm Location Weather & Best Farming Time') }}</h2>
-            <p>{{ plant.village || plant.district || plant.state }}</p>
-          </div>
-          <button type="button" class="button button-primary" [disabled]="weatherLoading()" (click)="loadPlantWeather(plant)">
-            {{ weatherLoading() ? txt('લોડ થઈ રહ્યું છે...', 'लोड हो रहा है...', 'Loading...') : txt('હવામાન તાજું કરો', 'मौसम ताज़ा करें', 'Refresh Weather') }}
-          </button>
-        </div>
-
-        @if (weatherError()) {
-          <div class="warn-banner">{{ weatherError() }}</div>
-        }
-
-        @if (currentPlantWeather(); as w) {
-          <div class="plant-weather-metrics">
-            <div><span>{{ txt('હાલનું તાપમાન', 'वर्तमान तापमान', 'Current') }}</span><strong>{{ w.temperature }}°C</strong></div>
-            <div><span>{{ txt('ઓછું / વધુ', 'न्यूनतम / अधिकतम', 'Min / Max') }}</span><strong>{{ w.tempMin }}° / {{ w.tempMax }}°C</strong></div>
-            <div><span>{{ txt('વરસાદની શક્યતા', 'बारिश संभावना', 'Rain Chance') }}</span><strong>{{ w.rainProbability }}%</strong></div>
-            <div><span>{{ txt('ભેજ', 'नमी', 'Humidity') }}</span><strong>{{ w.humidity }}%</strong></div>
-            <div><span>{{ txt('પવન', 'हवा', 'Wind') }}</span><strong>{{ w.windSpeed }} km/h ({{ w.windDirection }}°)</strong></div>
-            <div><span>{{ txt('વાદળ', 'बादल', 'Clouds') }}</span><strong>{{ w.cloudCover }}%</strong></div>
-            <div><span>{{ txt('સૂર્યોદય / સૂર્યાસ્ત', 'सूर्योदय / सूर्यास्त', 'Sunrise / Sunset') }}</span><strong>{{ w.sunrise }} / {{ w.sunset }}</strong></div>
-            <div><span>{{ txt('સ્થાનિક સમય', 'स्थानीय समय', 'Local Time') }}</span><strong>{{ w.localTime }}</strong></div>
-          </div>
-
-          <h3>{{ txt('7 દિવસનું અનુમાન', '7 दिन का पूर्वानुमान', '7-Day Forecast') }}</h3>
-          <div class="forecast-mini-grid">
-            @for (d of w.daily; track d.date) {
-              <div class="forecast-mini-card">
-                <strong>{{ d.date }}</strong>
-                <span>{{ d.tempMax }}° / {{ d.tempMin }}°C</span>
-                <small>💧 {{ d.rainProbability }}% ({{ d.precipitationMm }}mm)</small>
+        <h3>✅ {{ txt('પૂર્ણ થયેલ દૈનિક પ્રવૃત્તિ ઇતિહાસ', 'पूर्ण किए गए दैनिक कार्यों का इतिहास', 'Previous Activity History') }}</h3>
+        @if (activityHistoryEntries().length === 0) {
+          <p class="muted-note">{{ txt('હજુ કોઈ દૈનિક કામ પૂર્ણ નોંધાયું નથી.', 'अभी कोई दैनिक कार्य पूर्ण दर्ज नहीं है।', 'No completed daily activities logged yet.') }}</p>
+        } @else {
+          <div class="calendar-list">
+            @for (entry of activityHistoryEntries(); track entry.date) {
+              <div class="calendar-row done">
+                <div class="cal-copy">
+                  <strong>{{ entry.date }}</strong>
+                  <small>{{ entry.count }} {{ txt('કામ પૂર્ણ થયાં', 'कार्य पूर्ण हुए', 'activities completed') }}</small>
+                </div>
               </div>
             }
           </div>
-        } @else if (!weatherLoading()) {
-          <p class="muted-note">{{ txt('આ સ્થાન માટે લાઇવ હવામાન ઉપલબ્ધ નથી; ઉપરનું બટન દબાવી ફરી પ્રયાસ કરો.', 'इस स्थान का लाइव मौसम उपलब्ध नहीं है; ऊपर बटन दबाकर पुनः प्रयास करें।', 'Live weather unavailable yet. Tap Refresh Weather above.') }}</p>
         }
 
-        <h3>{{ txt('શ્રેષ્ઠ ખેતી સમય (લાઇવ હવામાન મુજબ)', 'सर्वोत्तम खेती समय', 'Best Farming Time') }}</h3>
-        <div class="best-time-table">
-          @for (row of bestFarmingTimings(currentPlantWeather()); track row.activity) {
-            <div class="best-time-row" [class.warn]="row.status === 'warn'">
-              <strong>{{ row.activity }}</strong>
-              <span>{{ row.timing }}</span>
-            </div>
-          }
-        </div>
-      </section>
-    }
-
-    <!-- TAB 5: Smart Plant Calendar -->
-    @if (activeTab() === 'calendar') {
-      <section class="plant-panel">
-        <div class="panel-head-row">
-          <div>
-            <h2>{{ txt('સ્માર્ટ છોડ કેલેન્ડર', 'स्मार्ट पौध कैलेंडर', 'Smart Plant Calendar') }}</h2>
-            <p>{{ txt('વાવણી તારીખ પરથી આપમેળે તૈયાર થયેલા અને તમારા વ્યક્તિગત રીમાઇન્ડર્સ.', 'बुवाई तिथि से स्वतः बने और आपके व्यक्तिगत रिमाइंडर।', 'Auto-scheduled milestones + your custom farm reminders.') }}</p>
-          </div>
-          <div class="calendar-filter-pills">
-            <button type="button" [class.active]="calendarFilter() === 'all'" (click)="calendarFilter.set('all')">{{ txt('બધા', 'सभी', 'All') }}</button>
-            <button type="button" [class.active]="calendarFilter() === 'upcoming'" (click)="calendarFilter.set('upcoming')">{{ txt('આગામી', 'आगामी', 'Upcoming') }}</button>
-            <button type="button" [class.active]="calendarFilter() === 'completed'" (click)="calendarFilter.set('completed')">{{ txt('પૂર્ણ', 'पूर्ण', 'Completed') }}</button>
-          </div>
-        </div>
-
-        <form class="calendar-add-form" (ngSubmit)="saveCalendarEvent(plant)">
-          <input type="date" [(ngModel)]="calendarEventDraft.date" name="calDate" required />
-          <input [(ngModel)]="calendarEventDraft.title" name="calTitle" required [placeholder]="txt('નવું રીમાઇન્ડર / પ્રવૃત્તિ લખો', 'नया रिमाइंडर लिखें', 'Add reminder or farm activity')" />
-          <button type="submit" class="button button-primary">{{ editingCalendarId() ? txt('અપડેટ કરો', 'अपडेट करें', 'Update') : txt('ઉમેરો', 'जोड़ें', 'Add') }}</button>
-        </form>
-
-        <div class="calendar-list">
-          @for (ev of combinedCalendarEvents(); track ev.id + '-' + ev.date) {
-            <article class="calendar-row" [class.done]="ev.completed">
-              <input type="checkbox" [checked]="ev.completed" [disabled]="ev.isAuto" (change)="toggleCalendarEvent(plant, ev)" />
-              <div class="cal-copy">
-                <strong>{{ ev.title }}</strong>
-                <small>{{ ev.date }} · {{ ev.isAuto ? txt('ઓટો શેડ્યૂલ', 'ऑटो शेड्यूल', 'Auto Schedule') : txt('વ્યક્તિગત', 'व्यक्तिगत', 'Custom') }}</small>
-              </div>
-              @if (!ev.isAuto) {
-                <button type="button" class="icon-button" (click)="editCalendarEvent(ev)" [attr.aria-label]="txt('સુધારો', 'संपादित करें', 'Edit')">
-                  <svg lucidePencil [size]="15"></svg>
-                </button>
-              }
-            </article>
-          }
-        </div>
-      </section>
-    }
-
-    <!-- TAB 6: Plant-Specific Disease & Health Monitoring -->
-    @if (activeTab() === 'health') {
-      <section class="plant-panel">
-        <div class="panel-head-row">
-          <div>
-            <h2>{{ plant.name }} — {{ txt('રોગ અને આરોગ્ય નિરીક્ષણ', 'रोग व स्वास्थ्य निगरानी', 'Crop Disease & Health Monitoring') }}</h2>
-            <p>{{ txt('આ AI તપાસ અંતિમ નિદાન નથી; શંકાસ્પદ સ્થિતિમાં કૃષિ અધિકારીની ખાતરી કરો.', 'यह अंतिम निदान नहीं है; शंका होने पर कृषि अधिकारी से पुष्टि करें।', 'Preliminary guidance only — confirm uncertain cases with a local agricultural officer.') }}</p>
-          </div>
-        </div>
-
-        <div class="disease-form-box">
-          <input type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" capture="environment" (change)="onDiseasePhotoPicked($event)" />
-          @if (diseasePhotoPreview()) {
-            <img class="upload-thumb-preview" [src]="diseasePhotoPreview()" alt="" />
-          }
-          <textarea [ngModel]="diseaseSymptoms()" (ngModelChange)="diseaseSymptoms.set($event)" name="plantDiseaseSymptoms" rows="3" [placeholder]="txt('પાન પર ટપકા, પીળાશ, ઇયળ કે અન્ય લક્ષણો લખો...', 'पत्तियों पर धब्बे, पीलापन या कीट के लक्षण लिखें...', 'Describe leaf spots, yellowing, curling, or pests...')"></textarea>
-          <button type="button" class="button button-primary" [disabled]="diseaseSymptoms().trim().length < 5 || diseaseLoading()" (click)="runPlantDiseaseCheck(plant)">
-            {{ diseaseLoading() ? txt('તપાસ ચાલુ...', 'जाँच जारी...', 'Checking...') : txt('રોગ તપાસ મોકલો', 'रोग जाँच भेजें', 'Check Plant Health') }}
-          </button>
-        </div>
-
-        @if (diseaseLatestNote()) {
-          <div class="ai-photo-note"><strong>⚠️ {{ txt('AI માર્ગદર્શન', 'AI मार्गदर्शन', 'Preliminary AI Guidance') }}:</strong> {{ diseaseLatestNote() }}</div>
-        }
-
-        <h3>{{ txt('આ છોડનો રોગ ઇતિહાસ', 'इस पौधे का रोग इतिहास', 'Plant Disease History') }}</h3>
+        <h3>🛡️ {{ txt('પાક રોગ તપાસ ઇતિહાસ', 'रोग जाँच इतिहास', 'Crop Disease History') }}</h3>
         @if (plant.diseaseHistory.length === 0) {
-          <p class="muted-note">{{ txt('હજુ કોઈ રોગ નોંધ નથી.', 'अभी कोई रोग रिकॉर्ड नहीं है।', 'No disease reports recorded for this plant yet.') }}</p>
+          <p class="muted-note">{{ txt('હજુ કોઈ રોગ નોંધ નથી.', 'अभी कोई रोग रिकॉर्ड नहीं है।', 'No disease reports recorded for this crop yet.') }}</p>
         } @else {
           <div class="disease-history-list">
             @for (entry of plant.diseaseHistory; track entry.id) {
@@ -383,75 +643,57 @@
             }
           </div>
         }
-      </section>
-    }
 
-    <!-- TAB 7: Live Market Price (Sorted Descending by Modal Price) -->
-    @if (activeTab() === 'market') {
-      <section class="plant-panel">
-        <div class="panel-head-row">
-          <div>
-            <h2>{{ plant.name }} — {{ txt('શ્રેષ્ઠ બજાર ભાવ (ઉતરતા ક્રમમાં)', 'सर्वोत्तम मंडी भाव (उच्चतम पहले)', 'Top Market Suggestions (Highest Modal Price First)') }}</h2>
-            <p>{{ txt('સત્તાવાર Data.gov.in / Agmarknet સ્ત્રોત — માત્ર ચકાસાયેલ ભાવ.', 'आधिकारिक Data.gov.in / Agmarknet स्रोत — केवल सत्यापित भाव।', 'Official Data.gov.in / Agmarknet source — sorted descending by modal price.') }}</p>
-          </div>
+        <div class="panel-head-row" style="margin-top:8px;">
+          <h3>💰 {{ plant.name }} — {{ txt('લાઇવ મંડી ભાવ (ઉતરતા ક્રમમાં)', 'लाइव मंडी भाव (उच्चतम पहले)', 'Live Mandi Prices (Highest Modal First)') }}</h3>
           <button type="button" class="button button-outline" (click)="loadPlantMarketPrices(plant)">{{ txt('તાજું કરો', 'ताज़ा करें', 'Refresh') }}</button>
         </div>
-
-        <div class="market-filters-bar">
-          <input [ngModel]="marketFilterText()" (ngModelChange)="marketFilterText.set($event)" name="mktFilter" [placeholder]="txt('મંડી શોધો...', 'मंडी खोजें...', 'Filter by market...')" />
-          <input [ngModel]="marketDistrictFilter()" (ngModelChange)="marketDistrictFilter.set($event)" name="mktDistrict" [placeholder]="txt('જિલ્લો...', 'ज़िला...', 'Filter district...')" />
-          <input [ngModel]="marketTransportCost()" (ngModelChange)="marketTransportCost.set($event)" name="mktTransport" type="number" min="0" step="10" [placeholder]="txt('ભાડું ₹/ક્વિન્ટલ', 'किराया ₹/क्विंटल', 'Transport ₹/qtl')" />
-        </div>
-
         @if (marketLoading()) {
-          <p class="muted-note">{{ txt('લાઇવ ભાવ લાવી રહ્યા છીએ...', 'लाइव भाव लोड हो रहे हैं...', 'Loading verified market prices...') }}</p>
+          <p class="muted-note">{{ txt('લાઇવ ભાવ લાવી રહ્યા છીએ...', 'लाइव भाव लोड हो रहे हैं...', 'Loading live mandi prices...') }}</p>
         } @else if (marketError()) {
           <div class="warn-banner">{{ marketError() }}</div>
-        } @else if (sortedMarketPrices().length === 0) {
-          <p class="muted-note">{{ txt('આ પાક માટે હાલ ભાવ મળ્યા નથી.', 'इस फसल के लिए अभी भाव नहीं मिले।', 'No live mandi prices returned for this query.') }}</p>
-        } @else {
+        } @else if (sortedMarketPrices().length > 0) {
           <div class="sorted-market-list">
-            @for (price of sortedMarketPrices(); track $index) {
+            @for (price of sortedMarketPrices().slice(0, 6); track $index) {
               <article class="sorted-market-card" [class.top-pick]="$index === 0">
                 <div>
                   @if ($index === 0) { <span class="top-badge">🏆 {{ txt('શ્રેષ્ઠ ભાવ', 'सर्वोत्तम भाव', 'Top Modal Price') }}</span> }
                   <strong>{{ price.market }} ({{ price.district || price.state }})</strong>
-                  <small>{{ price.commodity }} {{ price.variety ? '· ' + price.variety : '' }} · {{ txt('તારીખ', 'तिथि', 'Updated') }}: {{ price.arrivalDate }}</small>
+                  <small>{{ price.commodity }} {{ price.variety ? '· ' + price.variety : '' }} · {{ price.arrivalDate }}</small>
                 </div>
                 <div class="market-price-nums">
-                  <strong class="modal-amt">₹{{ price.modalPrice ?? price.reportedPrice ?? '—' }}</strong>
+                  <strong class="modal-amt">₹{{ price.modalPrice ?? price.reportedPrice ?? '—' }} / qtl</strong>
                   <small>{{ txt('ઓછો', 'न्यूनतम', 'Min') }} ₹{{ price.minPrice ?? '—' }} · {{ txt('વધુ', 'अधिकतम', 'Max') }} ₹{{ price.maxPrice ?? '—' }}</small>
-                  @if (marketTransportCost() > 0 && netMarketPrice(price) !== null) {
-                    <span class="net-est">{{ txt('અંદાજિત ચોખ્ખો', 'अनुमानित शुद्ध', 'Est. Net') }}: ₹{{ netMarketPrice(price) }}</span>
-                  }
                 </div>
               </article>
             }
           </div>
+        } @else {
+          <p class="muted-note">{{ txt('આ પાક માટે હાલ ભાવ મળ્યા નથી.', 'इस फसल के लिए अभी भाव नहीं मिले।', 'No live mandi prices returned for this crop.') }}</p>
         }
       </section>
     }
   </section>
 } @else {
-  <!-- MY PLANTS DIRECTORY & SEARCH -->
+  <!-- MY CROP JOURNEY DIRECTORY & SEARCH -->
   <section class="my-plants-root">
     <div class="page-heading-row">
       <div>
-        <p class="eyebrow">{{ txt('મારી છોડ યાત્રા', 'मेरी पौध यात्रा', 'MY PLANT JOURNEY') }}</p>
-        <h1>{{ txt('મારા છોડ અને પાક નિરીક્ષણ', 'मेरे पौधे और फसल निगरानी', 'My Plants & Smart Monitoring') }}</h1>
-        <p class="welcome-subtitle">{{ txt('દરેક છોડ માટે અલગ વૃદ્ધિ સમયરેખા, દૈનિક કામ અને હવામાન સલાહ.', 'हर पौधे के लिए अलग विकास यात्रा, दैनिक कार्य व मौसम सलाह।', 'Track sowing-to-harvest stages, daily tasks, photos, weather & top markets per plant.') }}</p>
+        <p class="eyebrow">{{ txt('મારી પાક યાત્રા', 'मेरी फसल यात्रा', 'MY CROP JOURNEY') }}</p>
+        <h1>{{ txt('મારી પાક યાત્રા અને દૈનિક માર્ગદર્શન', 'मेरी फसल यात्रा व दैनिक मार्गदर्शन', 'My Crop Journey (Sowing to Harvesting)') }}</h1>
+        <p class="welcome-subtitle">{{ txt('દરેક પાક માટે વાવણીથી લણણી સુધી 10 તબક્કા, વૉઇસ સૂચના, હવામાન અને રોગ નિરીક્ષણ.', 'हर फसल के लिए बुवाई से कटाई तक 10 चरण, वॉइस गाइड, मौसम व रोग निगरानी।', 'One crop = one complete 10-stage journey with Gujarati/Hindi/English voice instructor & live alerts.') }}</p>
       </div>
       <div class="plants-header-actions">
         <button type="button" class="button button-outline" (click)="prefsOpen.set(!prefsOpen())">
           <svg lucideBell [size]="16"></svg> {{ txt('સૂચના પસંદગી', 'सूचना सेटिंग', 'Alerts') }} ({{ plantService.unreadCount() }})
         </button>
         <button type="button" class="button button-primary" (click)="openAddPlant()">
-          <svg lucidePlus [size]="16"></svg> {{ txt('નવો છોડ ઉમેરો', 'नया पौधा जोड़ें', 'Add Plant') }}
+          <svg lucidePlus [size]="16"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add Crop') }}
         </button>
       </div>
     </div>
 
-    <!-- Notification Preferences & Daily Notifications History -->
+    <!-- Notification Preferences & History -->
     @if (prefsOpen()) {
       <section class="plant-panel prefs-panel">
         <div class="panel-head-row">
@@ -469,25 +711,27 @@
         @if (plantService.dailyNotifications().length > 0) {
           <div class="notif-history-list">
             @for (n of plantService.dailyNotifications(); track n.id) {
-              <button type="button" class="notif-history-row" [class.unread]="!n.read" (click)="openNotificationPlant(n.plantId, n.id)">
-                <div>
+              <div class="notif-history-row" [class.unread]="!n.read">
+                <div style="flex:1;cursor:pointer;" (click)="openNotificationPlant(n.plantId, n.id)">
                   <strong>{{ n.title }}</strong>
                   <p>{{ n.message }}</p>
                 </div>
-                <svg lucideArrowUpRight [size]="16"></svg>
-              </button>
+                <button type="button" class="listen-pill" (click)="speak(n.title + '. ' + n.message)">
+                  <svg lucideVolume2 [size]="14"></svg>
+                </button>
+              </div>
             }
           </div>
         }
       </section>
     }
 
-    <!-- 10. Search Any Plant -->
+    <!-- Search Any Crop -->
     <section class="plants-search-bar">
       <label class="search-shell">
         <svg lucideSearch [size]="18"></svg>
         <input [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" name="plantSearch"
-          [placeholder]="txt('કોઈપણ છોડ અથવા પાક શોધો (દા.ત. કપાસ, ટામેટા, કેરી)...', 'कोई भी पौधा या फसल खोजें (जैसे कपास, टमाटर, आम)...', 'Search any plant or crop (e.g. Cotton, Tomato, Mango)...')" />
+          [placeholder]="txt('કોઈપણ પાક શોધો (દા.ત. ટામેટા, ઘઉં, કપાસ, ડુંગળી)...', 'कोई भी फसल खोजें (जैसे टमाटर, गेहूँ, कपास, प्याज)...', 'Search any crop (e.g. Tomato, Wheat, Cotton, Onion)...')" />
       </label>
       <div class="category-chips">
         <button type="button" [class.active]="categoryFilter() === 'all'" (click)="categoryFilter.set('all')">{{ txt('બધા', 'सभी', 'All') }}</button>
@@ -503,10 +747,10 @@
     @if (filteredPlants().length === 0) {
       <section class="plant-panel empty-plants-box">
         <span class="empty-plant-icon"><svg lucideSprout [size]="32"></svg></span>
-        <h2>{{ txt('તમારો પહેલો છોડ ઉમેરો', 'अपना पहला पौधा जोड़ें', 'Add your first plant to start monitoring') }}</h2>
-        <p>{{ txt('વાવણી તારીખ અને ખેતરની વિગતો ઉમેરો — રોજની સિંચાઈ, જીવાત તપાસ અને વૃદ્ધિ ફોટો મેળવો.', 'बुवाई तिथि और खेत का विवरण जोड़ें — रोज़ाना सिंचाई, कीट जाँच और विकास फोटो पाएँ।', 'Enter sowing date & farm details to get personalized daily activities, weather & stage tracking.') }}</p>
+        <h2>{{ txt('તમારી પહેલી પાક યાત્રા શરૂ કરો', 'अपनी पहली फसल यात्रा शुरू करें', 'Start your first Smart Crop Journey') }}</h2>
+        <p>{{ txt('વાવણી તારીખ અને ખેતરની વિગતો ઉમેરો — 10 તબક્કાની સૂચના, વૉઇસ માર્ગદર્શન, હવામાન અને રોગ નિરીક્ષણ મેળવો.', 'बुवाई तिथि और खेत विवरण जोड़ें — 10 चरणों की गाइड, वॉइस निर्देश, मौसम व रोग निगरानी पाएँ।', 'Enter sowing date & farm details for crop-specific stages, Gujarati/Hindi/English voice guide & daily alerts.') }}</p>
         <button type="button" class="button button-primary" (click)="openAddPlant()">
-          <svg lucidePlus [size]="16"></svg> {{ txt('નવો છોડ ઉમેરો', 'नया पौधा जोड़ें', 'Add Plant') }}
+          <svg lucidePlus [size]="16"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add Crop Journey') }}
         </button>
       </section>
     } @else {
@@ -522,7 +766,17 @@
               <small>{{ plant.farmName }} · {{ plant.landArea }} {{ plant.areaUnit }}</small>
               <h3>{{ plant.name }}</h3>
               <p>{{ txt('વાવણી', 'बुवाई', 'Sown') }}: {{ plant.sowingDate }}</p>
-              <span class="card-open-link">{{ txt('નિરીક્ષણ ખોલો', 'निगरानी खोलें', 'Open Plant Dashboard') }} <svg lucideArrowUpRight [size]="14"></svg></span>
+              <div class="plant-card-footer">
+                <span class="card-open-link">{{ txt('યાત્રા ખોલો', 'यात्रा खोलें', 'Open Journey') }} <svg lucideArrowUpRight [size]="14"></svg></span>
+                <div class="plant-card-btns">
+                  <button type="button" class="card-icon-btn" [attr.aria-label]="txt('સુધારો', 'संपादित करें', 'Edit')" (click)="$event.stopPropagation(); openAddPlant(plant)">
+                    <svg lucidePencil [size]="14"></svg>
+                  </button>
+                  <button type="button" class="card-icon-btn danger" [attr.aria-label]="txt('દૂર કરો', 'हटाएँ', 'Remove')" (click)="$event.stopPropagation(); deletePlant(plant)">
+                    <svg lucideTrash [size]="14"></svg>
+                  </button>
+                </div>
+              </div>
             </div>
           </article>
         }
@@ -531,21 +785,21 @@
   </section>
 }
 
-<!-- ADD / EDIT PLANT MODAL -->
+<!-- ADD / EDIT CROP JOURNEY MODAL -->
 @if (dialogOpen()) {
   <div class="modal-backdrop" (click)="dialogOpen.set(false)">
     <section class="modal-card plant-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <div class="modal-heading">
         <div>
-          <p class="eyebrow">{{ txt('મારા છોડ', 'मेरे पौधे', 'MY PLANTS') }}</p>
-          <h2>{{ editPlantId() ? txt('છોડની વિગતો સુધારો', 'पौधे का विवरण बदलें', 'Edit Plant Details') : txt('નવો છોડ ઉમેરો', 'नया पौधा जोड़ें', 'Add New Plant') }}</h2>
+          <p class="eyebrow">{{ txt('મારી પાક યાત્રા', 'मेरी फसल यात्रा', 'MY CROP JOURNEY') }}</p>
+          <h2>{{ editPlantId() ? txt('પાકની વિગતો સુધારો', 'फसल विवरण बदलें', 'Edit Crop Journey') : txt('નવી પાક યાત્રા ઉમેરો', 'नई फसल यात्रा जोड़ें', 'Add New Crop Journey') }}</h2>
         </div>
         <button type="button" class="icon-button" (click)="dialogOpen.set(false)"><svg lucideX [size]="18"></svg></button>
       </div>
 
       <form #plantForm="ngForm" (ngSubmit)="savePlant(plantForm)" class="form-grid">
         <label class="form-field span-two">
-          <span>{{ txt('પાક / છોડ પસંદ કરો', 'फसल / पौधा चुनें', 'Select Crop Template') }}</span>
+          <span>{{ txt('પાક પસંદ કરો', 'फसल चुनें', 'Select Crop Template') }}</span>
           <select [ngModel]="draft.cropKey" (ngModelChange)="onTemplateSelect($event)" name="plantTemplate">
             @for (tpl of templates; track tpl.key) {
               <option [value]="tpl.key">{{ loc(tpl.name) }}</option>
@@ -554,7 +808,7 @@
         </label>
 
         <label class="form-field">
-          <span>{{ txt('છોડ / પાકનું નામ', 'पौधे / फसल का नाम', 'Plant / Crop Name') }}</span>
+          <span>{{ txt('પાકનું નામ', 'फसल का नाम', 'Crop Name') }}</span>
           <input [(ngModel)]="draft.name" name="plantName" required />
         </label>
 
@@ -572,7 +826,7 @@
         </label>
 
         <label class="form-field span-two">
-          <span>{{ txt('છોડનો ફોટો', 'पौधे की फोटो', 'Plant Photograph') }}</span>
+          <span>{{ txt('પાકનો ફોટો (વૈકલ્પિક અપલોડ)', 'फसल की फोटो (वैकल्पिक)', 'Crop Image (Upload or Keep Template)') }}</span>
           <input type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" (change)="onPlantPhotoPicked($event)" />
         </label>
 
@@ -585,7 +839,7 @@
         </label>
 
         <label class="form-field">
-          <span>{{ txt('જમીન વિસ્તાર', 'भूमि क्षेत्र', 'Land Area') }}</span>
+          <span>{{ txt('ખેતર વિસ્તાર', 'भूमि क्षेत्र', 'Farm Area') }}</span>
           <div style="display:flex;gap:6px;">
             <input [(ngModel)]="draft.landArea" name="plantArea" type="number" min="0.1" step="0.1" required />
             <select [(ngModel)]="draft.areaUnit" name="plantAreaUnit" style="max-width:95px;">
@@ -601,7 +855,7 @@
         </label>
 
         <label class="form-field">
-          <span>{{ txt('અંદાજિત લણણી તારીખ', 'अनुमानित कटाई तिथि', 'Expected Harvesting Date') }}</span>
+          <span>{{ txt('અંદાજિત લણણી તારીખ', 'अनुमानित कटाई तिथि', 'Estimated Harvest Date') }}</span>
           <input [(ngModel)]="draft.expectedHarvestDate" name="plantHarvest" type="date" />
         </label>
 
@@ -622,13 +876,13 @@
         </label>
 
         <label class="form-field">
-          <span>{{ txt('પિયત પદ્ધતિ', 'सिंचाई प्रकार', 'Irrigation Type') }}</span>
-          <input [(ngModel)]="draft.irrigationType" name="plantIrr" [placeholder]="txt('ટપક / નહેર', 'ड्रिप / नहर', 'Drip / Canal')" />
+          <span>{{ txt('પિયત પદ્ધતિ', 'सिंचाई पद्धति', 'Irrigation Method') }}</span>
+          <input [(ngModel)]="draft.irrigationType" name="plantIrr" [placeholder]="txt('ટપક / ફુવારા / નહેર', 'ड्रिप / स्प्रिंकलर / नहर', 'Drip / Sprinkler / Canal')" />
         </label>
 
         <label class="form-field">
-          <span>{{ txt('ગામ', 'गाँव', 'Village') }}</span>
-          <input [(ngModel)]="draft.village" name="plantVillage" />
+          <span>{{ txt('રાજ્ય', 'राज्य', 'State') }}</span>
+          <input [(ngModel)]="draft.state" name="plantState" />
         </label>
 
         <label class="form-field">
@@ -637,13 +891,20 @@
         </label>
 
         <label class="form-field">
-          <span>{{ txt('રાજ્ય', 'राज्य', 'State') }}</span>
-          <input [(ngModel)]="draft.state" name="plantState" />
+          <span>{{ txt('ગામ', 'गाँव', 'Village') }}</span>
+          <input [(ngModel)]="draft.village" name="plantVillage" />
+        </label>
+
+        <label class="form-field span-two">
+          <span>{{ txt('વૈકલ્પિક ખેતર વિગતો (પાક જાત, ટાંકી/બોર વગેરે)', 'वैकल्पिक खेत विवरण (किस्म, बोर आदि)', 'Optional Farm Details (variety, water source, notes)') }}</span>
+          <input [(ngModel)]="draft.farmDetails" name="plantFarmDetails" [placeholder]="txt('દા.ત. બોરવેલ પિયત, જાત: ...', 'जैसे बोरवेल सिंचाई, किस्म...', 'e.g. Borewell irrigation, variety...')" />
         </label>
 
         <div class="modal-footer span-two">
           <button type="button" class="button button-quiet" (click)="dialogOpen.set(false)">{{ txt('રદ કરો', 'रद्द करें', 'Cancel') }}</button>
-          <button type="submit" class="button button-primary" [disabled]="plantForm.invalid">{{ txt('છોડ સાચવો', 'पौधा सहेजें', 'Save Plant') }}</button>
+          <button type="submit" class="button button-primary" [disabled]="plantForm.invalid">
+            <svg lucideCheck [size]="16"></svg> {{ editPlantId() ? txt('અપડેટ કરો', 'अपडेट करें', 'Update Crop') : txt('પાક યાત્રા શરૂ કરો', 'फसल यात्रा शुरू करें', 'Start Crop Journey') }}
+          </button>
         </div>
       </form>
     </section>

@@ -51,6 +51,7 @@ export interface PlantRecord {
   village: string;
   district: string;
   state: string;
+  farmDetails?: string;
   expectedHarvestDate: string;
   cycleDays: number;
   healthStatus: PlantHealthStatus;
@@ -118,6 +119,8 @@ export interface PlantDailyTask {
   explanation: string;
   importance: 'high' | 'medium';
   reason: string;
+  recommendedTime: string;
+  materials: string;
   completed: boolean;
 }
 
@@ -133,7 +136,7 @@ function makeStages(
       id: 'land_prep',
       order: 1,
       startPct: 0,
-      endPct: 0.03,
+      endPct: 0.02,
       visualStage: 'planned',
       title: { gu: 'જમીન તૈયારી', hi: 'भूमि तैयारी', en: 'Land Preparation' },
       description: {
@@ -148,27 +151,45 @@ function makeStages(
       }
     },
     {
-      id: 'sowing',
+      id: 'seed_treatment',
       order: 2,
-      startPct: 0.03,
-      endPct: 0.06,
+      startPct: 0.02,
+      endPct: 0.04,
       visualStage: 'planned',
-      title: { gu: 'બીજ વાવણી / રોપણી', hi: 'बुवाई / रोपाई', en: 'Seed Sowing' },
+      title: { gu: 'બીજ પસંદગી અને માવજત', hi: 'बीज चयन व उपचार', en: 'Seed Selection & Treatment' },
       description: {
-        gu: `${cropLabel.gu} ના પ્રમાણિત બીજ/રોપાની યોગ્ય અંતરે વાવણી.`,
-        hi: `${cropLabel.hi} के प्रमाणित बीज या पौध की उचित दूरी पर बुवाई।`,
-        en: `Sowing certified ${cropLabel.en} seeds or seedlings at recommended spacing.`
+        gu: `${cropLabel.gu} ના પ્રમાણિત તંદુરસ્ત બીજ/રોપાની પસંદગી અને રક્ષણાત્મક માવજત.`,
+        hi: `${cropLabel.hi} के प्रमाणित स्वस्थ बीज/पौध का चयन व सुरक्षात्मक उपचार।`,
+        en: `Selecting certified ${cropLabel.en} seeds/seedlings and applying protective seed treatment.`
       },
       activities: {
-        gu: 'બીજ માવજત, યોગ્ય ઊંડાઈએ વાવણી અને હળવું પિયત.',
-        hi: 'बीज उपचार, सही गहराई पर बुवाई और हल्की सिंचाई।',
-        en: 'Seed treatment, uniform depth sowing, and light moisture check.'
+        gu: 'પ્રમાણિત જાત પસંદગી, સડેલા બીજ દૂર કરવા, બાયો/ભલામણ કરેલ બીજ માવજત.',
+        hi: 'प्रमाणित किस्म चयन, खराब बीज हटाना और बीज उपचार करना।',
+        en: 'Verify germination quality, discard damaged seeds, and dry treated seed in shade.'
+      }
+    },
+    {
+      id: 'sowing',
+      order: 3,
+      startPct: 0.04,
+      endPct: 0.07,
+      visualStage: 'planned',
+      title: { gu: 'વાવણી / રોપણી', hi: 'बुवाई / रोपाई', en: 'Sowing / Planting' },
+      description: {
+        gu: `${cropLabel.gu} ના બીજ/રોપાની યોગ્ય અંતરે અને ઊંડાઈએ વાવણી.`,
+        hi: `${cropLabel.hi} के बीज या पौध की उचित दूरी व गहराई पर बुवाई।`,
+        en: `Planting ${cropLabel.en} seeds or seedlings at recommended spacing and depth.`
+      },
+      activities: {
+        gu: 'યોગ્ય હાર-અંતર, ઊંડાઈ જાળવી વાવણી અને હળવું પિયત.',
+        hi: 'उचित कतार दूरी व गहराई पर बुवाई और हल्की सिंचाई।',
+        en: 'Maintain row/plant spacing, proper sowing depth, and gentle watering.'
       }
     },
     {
       id: 'germination',
-      order: 3,
-      startPct: 0.06,
+      order: 4,
+      startPct: 0.07,
       endPct: 0.14,
       visualStage: 'emergence',
       title: { gu: 'અંકુરણ તબક્કો', hi: 'अंकुरण चरण', en: 'Germination' },
@@ -185,11 +206,11 @@ function makeStages(
     },
     {
       id: 'seedling',
-      order: 4,
+      order: 5,
       startPct: 0.14,
       endPct: 0.28,
       visualStage: 'emergence',
-      title: { gu: 'નાનો છોડ (રોપા) તબક્કો', hi: 'पौध (सीडलिंग) चरण', en: 'Seedling Stage' },
+      title: { gu: 'રોપા વૃદ્ધિ તબક્કો', hi: 'पौध बढ़वार चरण', en: 'Seedling Growth' },
       description: {
         gu: 'પ્રથમ સાચા પાન અને મૂળનો વિકાસ શરૂ થાય છે.',
         hi: 'पहली असली पत्तियाँ और जड़ों का विकास शुरू होता है।',
@@ -203,9 +224,9 @@ function makeStages(
     },
     {
       id: 'vegetative',
-      order: 5,
+      order: 6,
       startPct: 0.28,
-      endPct: 0.54,
+      endPct: 0.50,
       visualStage: 'vegetative',
       title: { gu: 'વાનસ્પતિક વૃદ્ધિ', hi: 'वानस्पतिक बढ़वार', en: 'Vegetative Growth' },
       description: vegetativeFocus,
@@ -217,11 +238,11 @@ function makeStages(
     },
     {
       id: 'flowering',
-      order: 6,
-      startPct: 0.54,
-      endPct: 0.72,
+      order: 7,
+      startPct: 0.50,
+      endPct: 0.68,
       visualStage: 'flowering',
-      title: { gu: 'ફૂલ આવવાનો તબક્કો', hi: 'फूल आने का चरण', en: 'Flowering' },
+      title: { gu: 'ફૂલ અવસ્થા', hi: 'फूल अवस्था', en: 'Flowering' },
       description: floweringFocus,
       activities: {
         gu: 'પાણીની અછત ન પડવા દેવી, પરાગનયન મદદરૂપ કીટકોનું રક્ષણ, ફૂલ ખરતા અટકાવવા તપાસ.',
@@ -231,11 +252,11 @@ function makeStages(
     },
     {
       id: 'development',
-      order: 7,
-      startPct: 0.72,
-      endPct: 0.88,
+      order: 8,
+      startPct: 0.68,
+      endPct: 0.86,
       visualStage: 'development',
-      title: { gu: 'ફળ / જીંડવા / દાણા વિકાસ', hi: 'फल / टिंडे / दाना विकास', en: 'Fruit / Boll Development' },
+      title: { gu: 'ફળ / દાણા વિકાસ', hi: 'फल / दाना विकास', en: 'Fruit / Grain Development' },
       description: fruitFocus,
       activities: {
         gu: 'ફળ/દાણા ભરાવા માટે ભેજ સંતુલન અને બોરર/ઇયળ સામે દેખરેખ.',
@@ -245,9 +266,9 @@ function makeStages(
     },
     {
       id: 'maturity',
-      order: 8,
-      startPct: 0.88,
-      endPct: 0.96,
+      order: 9,
+      startPct: 0.86,
+      endPct: 0.95,
       visualStage: 'maturity',
       title: { gu: 'પરિપક્વતા તબક્કો', hi: 'परिपक्वता चरण', en: 'Maturity' },
       description: {
@@ -263,8 +284,8 @@ function makeStages(
     },
     {
       id: 'harvesting',
-      order: 9,
-      startPct: 0.96,
+      order: 10,
+      startPct: 0.95,
       endPct: 1,
       visualStage: 'harvest',
       title: { gu: 'કાપણી / લણણી', hi: 'कटाई / तुड़ाई', en: 'Harvesting' },
@@ -580,7 +601,7 @@ export function buildPlantDailyTasks(
     evening: lang === 'gu' ? 'સાંજ (4–6 PM)' : lang === 'hi' ? 'शाम (4–6 PM)' : 'Evening (4–6 PM)'
   };
 
-  const focusKey = current.order <= 3 ? 'early' : current.order <= 5 ? 'vegetative' : current.order <= 7 ? 'flowering' : 'maturity';
+  const focusKey = current.order <= 4 ? 'early' : current.order <= 6 ? 'vegetative' : current.order <= 8 ? 'flowering' : 'maturity';
 
   const t1Title = lang === 'gu'
     ? `${plant.name}: પાન અને જીવાત નિરીક્ષણ`
@@ -593,14 +614,20 @@ export function buildPlantDailyTasks(
     : (lang === 'gu' ? `જમીન ભેજ તપાસ (${plant.soilType || 'ખેતર'})` : lang === 'hi' ? `मिट्टी नमी जाँच (${plant.soilType || 'खेत'})` : `Check soil moisture before irrigation`);
 
   const t3Title = (rainLikely || highWind || highTemp)
-    ? (lang === 'gu' ? 'તાપમાન/પવન/વરસાદમાં દવા છંટકાવ ટાળો' : lang === 'hi' ? 'तेज़ धूप, हवा या बारिश में छिड़काव से बचें' : 'Avoid pesticide spraying during heat, wind, or rain')
+    ? (lang === 'gu' ? 'તાપમાન/પવન/વરસાદમાં દવા છંટકાવ ટાળો' : lang === 'hi' ? 'तेज़ धूप, हवा या बारिश में छिड़काव से बचें' : 'Avoid spraying during heat, wind, or rain')
     : (lang === 'gu' ? `${current.title[lang]} તબક્કાની કાળજી` : lang === 'hi' ? `${current.title[lang]} चरण की देखभाल` : `Stage care: ${current.title[lang]}`);
 
   const t4Title = lang === 'gu'
-    ? 'આજની છોડ વૃદ્ધિ નોંધ અને ફોટો ઉમેરો'
+    ? 'પીળા પાન અને છોડની વૃદ્ધિ તપાસો'
     : lang === 'hi'
-      ? 'आज की पौध बढ़वार व फोटो रिकॉर्ड करें'
-      : 'Record today’s plant growth observations & photo';
+      ? 'पीली पत्तियाँ और पौध बढ़वार जाँचें'
+      : 'Check plant growth & inspect for yellowing leaves';
+
+  const t5Title = lang === 'gu'
+    ? 'આગામી હવામાન અને ફોટો પ્રગતિ નોંધો'
+    : lang === 'hi'
+      ? 'आगामी मौसम जाँचें व बढ़वार फोटो जोड़ें'
+      : 'Check upcoming weather & log plant photo';
 
   const tasks: Omit<PlantDailyTask, 'completed'>[] = [
     {
@@ -610,6 +637,8 @@ export function buildPlantDailyTasks(
       title: t1Title,
       explanation: template.dailyFocus[focusKey][lang],
       importance: 'high',
+      recommendedTime: slotLabels.morning,
+      materials: lang === 'gu' ? 'કોઈ સાધન નહીં — માત્ર પાનની નીચેની બાજુ તપાસો' : lang === 'hi' ? 'कोई सामग्री नहीं — केवल पत्तियों के नीचे देखें' : 'Visual check & magnifying lens if available',
       reason: lang === 'gu'
         ? `આજે વાવણી પછીનો ${age}મો દિવસ છે (${current.title.gu}). સવારે જીવાત સરળતાથી દેખાય છે.`
         : lang === 'hi'
@@ -625,6 +654,8 @@ export function buildPlantDailyTasks(
         ? (lang === 'gu' ? `વરસાદની શક્યતા ${weather?.rainProbability ?? 50}% હોવાથી વધારાનું પાણી ન આપો.` : lang === 'hi' ? `बारिश की संभावना ${weather?.rainProbability ?? 50}% है, अतिरिक्त पानी न दें।` : `${weather?.rainProbability ?? 50}% rain chance forecast—prevent waterlogging.`)
         : (lang === 'gu' ? `જમીનમાં 3–4 ઇંચ ઊંડે ભેજ તપાસીને જ ${plant.irrigationType || 'સિંચાઈ'} આપો.` : lang === 'hi' ? `मिट्टी में 3–4 इंच गहराई पर नमी देखकर ही सिंचाई करें।` : `Test moisture 3–4 inches deep before running ${plant.irrigationType || 'irrigation'}.`),
       importance: 'high',
+      recommendedTime: slotLabels.morning,
+      materials: lang === 'gu' ? 'ખુરપી અને પિયત લાઇન' : lang === 'hi' ? 'खुरपी व सिंचाई लाइन' : 'Hand trowel & irrigation line check',
       reason: lang === 'gu'
         ? 'વધુ કે ઓછું પાણી પાકની વૃદ્ધિ અને મૂળ પર અસર કરે છે.'
         : lang === 'hi'
@@ -638,26 +669,47 @@ export function buildPlantDailyTasks(
       title: t3Title,
       explanation: current.activities[lang],
       importance: (rainLikely || highWind || highTemp) ? 'high' : 'medium',
+      recommendedTime: slotLabels.afternoon,
+      materials: lang === 'gu' ? 'ખુરપી, ટેકાની દોરી (જરૂર મુજબ)' : lang === 'hi' ? 'निराई खुरपी, सहारा सुतली' : 'Weeding trowel / twine as needed',
       reason: (rainLikely || highWind || highTemp)
         ? (lang === 'gu' ? 'બપોરની ગરમી અથવા પવનમાં દવા ઉડી જાય છે અને પાન બળી શકે છે.' : lang === 'hi' ? 'तेज़ धूप या हवा में दवा उड़ जाती है और पत्तियाँ झुलस सकती हैं।' : 'Heat, high winds, or rain reduce spray effectiveness and risk leaf scorch.')
         : (lang === 'gu' ? 'તબક્કા મુજબની કામગીરી સમયસર કરવાથી ઉપજ વધે છે.' : lang === 'hi' ? 'चरण के अनुसार कार्य करने से उपज बेहतर होती है।' : 'Timely stage management improves crop health and yield.')
     },
     {
+      key: 'afternoon_yellow_check',
+      slot: 'afternoon',
+      slotLabel: slotLabels.afternoon,
+      title: t4Title,
+      explanation: lang === 'gu'
+        ? 'નીચેના અને ઉપરના પાન પીળા પડતા હોય, ડાઘ હોય કે વૃદ્ધિ ધીમી લાગે તો તરત નોંધ કરો.'
+        : lang === 'hi'
+          ? 'निचली या ऊपरी पत्तियों में पीलापन, धब्बे या धीमी बढ़वार की जाँच करें।'
+          : 'Look for yellowing leaves, spots, or wilting and separate soil vs nutrient stress.',
+      importance: 'medium',
+      recommendedTime: slotLabels.afternoon,
+      materials: lang === 'gu' ? 'ખેતર નિરીક્ષણ' : lang === 'hi' ? 'खेत निरीक्षण' : 'Field observation',
+      reason: lang === 'gu'
+        ? 'પીળા પાન પાણીની અછત/વધારો અથવા પોષણની ઊણપનો પ્રથમ સંકેત હોય છે.'
+        : lang === 'hi'
+          ? 'पीली पत्तियाँ पानी असंतुलन या पोषक कमी का शुरुआती संकेत होती हैं।'
+          : 'Leaf yellowing is an early indicator of moisture stress or nutrient deficiency.'
+    },
+    {
       key: 'evening_log',
       slot: 'evening',
       slotLabel: slotLabels.evening,
-      title: t4Title,
-      explanation: lang === 'gu'
-        ? 'સાંજે છોડના પાન, ફૂલ અને જમીનની સ્થિતિની નોંધ રાખો અને જરૂર હોય તો ફોટો અપલોડ કરો.'
-        : lang === 'hi'
-          ? 'शाम को पत्तियों, फूलों और मिट्टी की स्थिति नोट करें तथा फोटो अपलोड करें।'
-          : 'Log visible plant changes and upload a progress photo for comparison.',
+      title: t5Title,
+      explanation: weather
+        ? (lang === 'gu' ? `આજનું તાપમાન ${weather.temperature}°C, વરસાદ શક્યતા ${weather.rainProbability}% છે — સાંજે ફોટો નોંધ ઉમેરો.` : lang === 'hi' ? `आज तापमान ${weather.temperature}°C, बारिश ${weather.rainProbability}% — शाम को फोटो रिकॉर्ड करें।` : `Current weather: ${weather.temperature}°C, ${weather.rainProbability}% rain chance — record progress photo.`)
+        : (lang === 'gu' ? 'સાંજે છોડનો ફોટો અપલોડ કરો અને હવામાન વિભાગમાં આગાહી તપાસો.' : lang === 'hi' ? 'शाम को पौधे की फोटो जोड़ें व आगामी मौसम देखें।' : 'Upload an evening plant photo and refresh local weather forecast.'),
       importance: 'medium',
+      recommendedTime: slotLabels.evening,
+      materials: lang === 'gu' ? 'મોબાઇલ કેમેરા' : lang === 'hi' ? 'मोबाइल कैमरा' : 'Phone camera',
       reason: lang === 'gu'
-        ? 'નિયમિત ફોટો અને નોંધથી રોગ વહેલો પકડી શકાય છે.'
+        ? 'નિયમિત ફોટો અને હવામાન તપાસથી રોગ અને નુકસાન વહેલા અટકાવી શકાય છે.'
         : lang === 'hi'
-          ? 'नियमित फोटो और रिकॉर्ड से रोग समय रहते पकड़ में आते हैं।'
-          : 'Consistent photo logs help spot subtle stress or disease early.'
+          ? 'नियमित फोटो और मौसम जाँच से रोग व नुकसान समय रहते रोके जा सकते हैं।'
+          : 'Consistent photo logs and forecast checks prevent weather and disease surprises.'
     }
   ];
 

@@ -36,6 +36,7 @@ export class PlantJourneyService {
   readonly readNotificationIds = signal<string[]>([]);
   readonly notificationPrefs = signal<PlantNotificationPrefs>({ ...DEFAULT_PREFS });
   readonly weatherByPlantId = signal<Record<number, PlantWeatherDetail | null>>({});
+  readonly addRequest = signal<{ open: boolean; farmName?: string }>({ open: false });
   private readonly notifBuilder = signal<BuildNotifFn | null>(null);
 
   readonly selectedPlant = computed(() =>
@@ -84,6 +85,16 @@ export class PlantJourneyService {
     this.selectedPlantId.set(null);
     this.readNotificationIds.set([]);
     this.weatherByPlantId.set({});
+    this.addRequest.set({ open: false });
+  }
+
+  requestAddPlant(farmName?: string): void {
+    this.selectedPlantId.set(null);
+    this.addRequest.set({ open: true, farmName });
+  }
+
+  clearAddRequest(): void {
+    this.addRequest.set({ open: false });
   }
 
   savePlant(record: Omit<PlantRecord, 'id'>, editId: number | null = null): PlantRecord {

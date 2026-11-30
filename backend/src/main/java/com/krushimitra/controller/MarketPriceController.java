@@ -22,7 +22,7 @@ public class MarketPriceController {
     @GetMapping
     public List<MarketPriceResponse> search(
             @RequestParam String commodity,
-            @RequestParam(defaultValue = "Gujarat") String state,
+            @RequestParam(required = false, defaultValue = "Gujarat") String state,
             @RequestParam(required = false) String district,
             @RequestParam(required = false) String market) {
         return marketPriceService.search(commodity, state, district, market);
