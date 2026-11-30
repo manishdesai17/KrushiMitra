@@ -66,9 +66,11 @@ import {
   type CropStage
 } from './core/crops/crop-lifecycle';
 import { MarketPrice, MarketPriceService } from './core/market/market-price.service';
+import { PlantJourneyService } from './core/plants/plant-journey.service';
 import { CropGrowthIllustrationComponent } from './features/crops/crop-growth-illustration.component';
+import { MyPlantsComponent } from './features/plants/my-plants.component';
 
-type Page = 'dashboard' | 'farms' | 'crops' | 'activities' | 'assistant' | 'farmers'
+type Page = 'dashboard' | 'farms' | 'crops' | 'plants' | 'activities' | 'assistant' | 'farmers'
   | 'weather' | 'market' | 'crop-health' | 'reports' | 'profile' | 'crop-report'
   | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide';
 type AreaUnit = 'એકર' | 'હેક્ટર';
@@ -157,6 +159,7 @@ interface ChatMessage {
     AuthScreenComponent,
     FarmerLocationFieldsComponent,
     CropGrowthIllustrationComponent,
+    MyPlantsComponent,
     LucideActivity,
     LucideArrowLeft,
     LucideArrowRight,
@@ -205,6 +208,7 @@ export class App implements OnInit {
   private readonly weatherService = inject(WeatherService);
   private readonly farmerStorage = inject(FarmerDataStorageService);
   private readonly marketPriceService = inject(MarketPriceService);
+  protected readonly plantJourney = inject(PlantJourneyService);
 
   protected readonly isReady = signal(false);
   protected readonly showWelcomeScreen = signal(false);
@@ -473,6 +477,7 @@ export class App implements OnInit {
     this.crops.set([]);
     this.activities.set([]);
     this.messages.set([]);
+    this.plantJourney.clear();
     this.showWelcomeScreen.set(true);
     this.activePage.set('dashboard');
   }
@@ -692,7 +697,7 @@ export class App implements OnInit {
       ''
     ).subscribe({
       next: prices => {
-        this.homeMarketPrices.set(prices.slice(0, 4));
+        this.homeMarketPrices.set(this.sortPricesDescending(prices).slice(0, 4));
         this.homeMarketLoading.set(false);
       },
       error: response => {
@@ -727,7 +732,7 @@ export class App implements OnInit {
       this.marketName()
     ).subscribe({
       next: prices => {
-        this.marketPrices.set(prices);
+        this.marketPrices.set(this.sortPricesDescending(prices));
         this.marketLoading.set(false);
       },
       error: response => {
@@ -750,6 +755,25 @@ export class App implements OnInit {
   protected openCropGuide(guideId: string): void {
     this.selectedGuideCropId.set(guideId);
     this.setPage('crop-guide');
+  }
+
+  protected openPlantById(plantId: number): void {
+    this.plantJourney.selectedPlantId.set(plantId);
+    this.setPage('plants');
+  }
+
+  protected openPlantFromNotification(plantId: number, notificationId: string): void {
+    this.plantJourney.markNotificationRead(notificationId);
+    this.notificationsOpen.set(false);
+    this.openPlantById(plantId);
+  }
+
+  protected plantAgeDays(sowingDate: string): number {
+    return cropDayForDate(sowingDate);
+  }
+
+  private sortPricesDescending(prices: MarketPrice[]): MarketPrice[] {
+    return [...prices].sort((a, b) => (b.modalPrice ?? b.reportedPrice ?? 0) - (a.modalPrice ?? a.reportedPrice ?? 0));
   }
 
   protected addGuideCropToMyCrops(guide: CropGuideItem): void {
@@ -1274,6 +1298,7 @@ export class App implements OnInit {
         this.crops.set([]);
         this.activities.set([]);
         this.messages.set([]);
+        this.plantJourney.clear();
         this.showWelcomeScreen.set(true);
       }
       this.isReady.set(true);
@@ -1287,6 +1312,7 @@ export class App implements OnInit {
     this.messages.set(this.farmerStorage.read('km-chat', []));
     this.expenses.set(this.farmerStorage.read('km-expenses', []));
     this.sales.set(this.farmerStorage.read('km-sales', []));
+    this.plantJourney.loadForCurrentFarmer();
   }
 
   private emptyLocation(): FarmerLocation {

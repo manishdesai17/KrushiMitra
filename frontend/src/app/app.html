@@ -71,6 +71,9 @@
         <svg lucideSprout [size]="18"></svg><span>{{ t('nav.crops') }}</span><span class="nav-count">{{ crops().length
           }}</span>
       </button>
+      <button class="nav-item" [class.nav-active]="activePage() === 'plants'" (click)="plantJourney.selectedPlantId.set(null); setPage('plants')">
+        <svg lucideLeaf [size]="18"></svg><span>{{ t('nav.plants') }}</span><span class="nav-count">{{ plantJourney.plants().length }}</span>
+      </button>
       <button class="nav-item" [class.nav-active]="activePage() === 'activities'" (click)="setPage('activities')">
         <svg lucideNotebookPen [size]="18"></svg><span>{{ t('nav.activities') }}</span>
       </button>
@@ -159,7 +162,7 @@
           </select>
         </label>
         <button class="icon-button notification-button" type="button" [attr.aria-label]="t('nav.notifications')"
-          (click)="notificationsOpen.set(true)"><svg lucideBell [size]="18"></svg>@if (todayCareNotifications().length >
+          (click)="notificationsOpen.set(true)"><svg lucideBell [size]="18"></svg>@if (todayCareNotifications().length + plantJourney.unreadCount() >
           0) {<i></i>}</button>
       </div>
     </header>
@@ -183,7 +186,7 @@
             <button class="km-bell-btn" type="button" [attr.aria-label]="t('nav.notifications')"
               (click)="notificationsOpen.set(true)">
               <svg lucideBell [size]="20"></svg>
-              <span class="km-bell-badge">{{ todayCareNotifications().length || todayActivityCount() || 1 }}</span>
+              <span class="km-bell-badge">{{ (todayCareNotifications().length + plantJourney.unreadCount()) || todayActivityCount() || 1 }}</span>
             </button>
             <label class="km-lang-pill">
               <span class="visually-hidden">{{ t('auth.language') }}</span>
@@ -372,6 +375,34 @@
             </span>
             <strong>{{ t('home.tileSupport') }}</strong>
           </button>
+        </section>
+
+        <!-- My Plants Quick Access Strip -->
+        <section class="km-explore-crops" [attr.aria-label]="t('nav.plants')">
+          <div class="km-section-head">
+            <h2>🌱 {{ t('nav.plants') }}</h2>
+            <button type="button" class="km-link-btn" (click)="plantJourney.selectedPlantId.set(null); setPage('plants')">
+              {{ t('home.viewAll') }} ({{ plantJourney.plants().length }}) &gt;
+            </button>
+          </div>
+          @if (plantJourney.plants().length === 0) {
+            <div class="km-alert-empty">
+              <p>{{ t('page.plants') }}</p>
+              <button type="button" class="button button-primary" (click)="plantJourney.selectedPlantId.set(null); setPage('plants')">
+                <svg lucidePlus [size]="16"></svg> {{ t('nav.plants') }}
+              </button>
+            </div>
+          } @else {
+            <div class="km-crop-photo-strip">
+              @for (plant of plantJourney.plants(); track plant.id) {
+                <button type="button" class="km-crop-photo-item" (click)="openPlantById(plant.id)">
+                  <span class="km-crop-circle"><img [src]="plant.photoUrl" [alt]="plant.name" /></span>
+                  <strong>{{ plant.name }}</strong>
+                  <small>{{ plantAgeDays(plant.sowingDate) }}d</small>
+                </button>
+              }
+            </div>
+          }
         </section>
 
         <!-- Today's Daily Crop Care Notifications (Sinchai, Fertilizer, Dava, Cutting) -->
@@ -1545,6 +1576,14 @@
         </section>
       }
 
+      @if (activePage() === 'plants') {
+        @defer (when activePage() === 'plants') {
+          <app-my-plants [existingFarms]="farms()" (backHome)="setPage('dashboard')" />
+        } @loading (minimum 120ms) {
+          <div class="loading-state"><span class="loader"></span>{{ t('nav.plants') }}</div>
+        }
+      }
+
       @if (activePage() === 'farmers') {
       <section class="page-heading-row">
         <div>
@@ -1790,15 +1829,37 @@
           (click)="notificationsOpen.set(false)"><svg lucideX [size]="19"></svg></button>
       </div>
 
-      @if (todayCareNotifications().length === 0) {
+      @if (plantJourney.dailyNotifications().length === 0 && todayCareNotifications().length === 0) {
       <div class="km-alert-empty">
         <p>{{ t('crop.dailyAlertsEmpty') }}</p>
-        <button type="button" class="button button-primary" (click)="notificationsOpen.set(false); openCropDialog()">
-          <svg lucidePlus [size]="16"></svg> {{ t('crop.addFirst') }}
-        </button>
+        <div class="km-alert-actions">
+          <button type="button" class="button button-primary" (click)="notificationsOpen.set(false); plantJourney.selectedPlantId.set(null); setPage('plants')">
+            <svg lucidePlus [size]="16"></svg> {{ t('nav.plants') }}
+          </button>
+          <button type="button" class="button button-outline" (click)="notificationsOpen.set(false); openCropDialog()">
+            <svg lucidePlus [size]="16"></svg> {{ t('crop.addFirst') }}
+          </button>
+        </div>
       </div>
       } @else {
       <div class="km-alert-list">
+        @for (notif of plantJourney.dailyNotifications(); track notif.id) {
+        <article class="km-alert-card" [class.done]="notif.read">
+          <div class="km-alert-top">
+            <span class="km-alert-badge-icon" aria-hidden="true">{{ notif.category === 'irrigation' ? '💧' : notif.category === 'fertilizer' ? '🌱' : notif.category === 'pest' ? '🛡️' : '⛅' }}</span>
+            <div class="km-alert-title">
+              <strong>{{ notif.title }}</strong>
+              <small>{{ notif.date }}</small>
+            </div>
+          </div>
+          <p class="km-alert-desc">{{ notif.message }}</p>
+          <div class="km-alert-actions">
+            <button type="button" class="button button-primary" (click)="openPlantFromNotification(notif.plantId, notif.id)">
+              {{ t('nav.plants') }} <svg lucideArrowUpRight [size]="14"></svg>
+            </button>
+          </div>
+        </article>
+        }
         @for (item of todayCareNotifications(); track item.crop.id) {
         <article class="km-alert-card" [class.done]="item.doneToday">
           <div class="km-alert-top">
