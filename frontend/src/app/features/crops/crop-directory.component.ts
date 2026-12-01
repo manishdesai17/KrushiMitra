@@ -21,7 +21,7 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
         <div class="cd-top-bar">
           <button type="button" class="button button-quiet" (click)="selectedCrop.set(null)">
             <svg lucideArrowLeft [size]="16"></svg>
-            {{ txt('બધા 100 પાકની યાદી પર પાછા જાઓ', 'सभी 100 फसलों की सूची पर वापस जाएँ', 'Back to All 100 Crops') }}
+            {{ txt('પાકની યાદી પર પાછા જાઓ', 'फसल सूची पर वापस जाएँ', 'Back to Crop Details') }}
           </button>
           <button type="button" class="button button-primary" (click)="addCropToJourney.emit(crop)">
             <svg lucidePlus [size]="16"></svg>
@@ -32,7 +32,7 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
         <header class="cd-hero-card">
           <img [src]="crop.image" [alt]="cropTitle(crop)" class="cd-hero-img" />
           <div class="cd-hero-info">
-            <span class="cd-cat-pill">#{{ crop.id }} · {{ categoryLabel(crop.category) }}</span>
+            <span class="cd-cat-pill">{{ categoryLabel(crop.category) }}</span>
             <h1>{{ cropTitle(crop) }}</h1>
             <p class="cd-alt-names">{{ crop.nameGu }} · {{ crop.nameHi }} · {{ crop.nameEn }}</p>
             <div class="cd-hero-badges">
@@ -122,9 +122,9 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
       <section class="cd-directory-page">
         <div class="cd-dir-header">
           <div>
-            <p class="eyebrow">{{ txt('100 પાક જ્ઞાનકોશ', '100 फसल विश्वकोश', '100 CROPS DIRECTORY') }}</p>
-            <h1>🌾 {{ txt('બધા 100 પાકની સંપૂર્ણ માહિતી', 'सभी 100 फसलों की पूरी जानकारी', 'Complete Guide for 100 Crops') }}</h1>
-            <p class="welcome-subtitle">{{ txt('પાક શોધો અથવા ડ્રોપડાઉનમાંથી પસંદ કરો — ફોટો પર ક્લિક કરીને વાવણી, કાપણી, નફો અને રોગની સંપૂર્ણ વિગત જુઓ.', 'फसल खोजें या ड्रॉपडाउन से चुनें — फोटो पर क्लिक करके बुवाई, कटाई, लाभ व रोग देखें।', 'Search or pick any crop from dropdown — tap any crop photo for full sowing, cutting, profit & pest details.') }}</p>
+            <p class="eyebrow">{{ txt('પાક માર્ગદર્શિકા', 'फसल मार्गदर्शिका', 'CROP DETAILS') }}</p>
+            <h1>🌾 {{ txt('પાકની સંપૂર્ણ માહિતી', 'फसल की पूरी जानकारी', 'Crop Details & Guide') }}</h1>
+            <p class="welcome-subtitle">{{ txt('પાક શોધો અથવા પસંદ કરો — ફોટો પર ક્લિક કરીને વાવણી, કાપણી, નફો અને રોગની સંપૂર્ણ વિગત જુઓ.', 'फसल खोजें या चुनें — फोटो पर क्लिक करके बुवाई, कटाई, लाभ व रोग देखें।', 'Search or select any crop — tap any crop photo for full sowing, cutting, profit & pest details.') }}</p>
           </div>
           <button type="button" class="button button-quiet" (click)="backHome.emit()">
             <svg lucideArrowLeft [size]="16"></svg> {{ txt('ડેશબોર્ડ પર પાછા', 'डैशबोर्ड पर वापस', 'Back to Dashboard') }}
@@ -144,18 +144,19 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
             <div class="cd-combo-wrap">
               <input [ngModel]="dropdownQuery()"
                 (focus)="dropdownOpen.set(true)"
+                (blur)="closeDropdownSoon()"
                 (ngModelChange)="onDropdownInput($event)"
                 name="crop100Dropdown"
                 autocomplete="off"
                 [placeholder]="txt('Select...', 'Select...', 'Select...')" />
               @if (dropdownOpen()) {
                 <div class="cd-combo-menu" role="listbox">
-                  <button type="button" class="cd-combo-opt cd-combo-head" (click)="dropdownOpen.set(false)">
+                  <button type="button" class="cd-combo-opt cd-combo-head" (mousedown)="$event.preventDefault(); dropdownOpen.set(false)">
                     {{ txt('Select', 'Select', 'Select') }}
                   </button>
                   @for (c of dropdownFilteredCrops(); track c.id) {
-                    <button type="button" class="cd-combo-opt" (click)="pickCropFromDropdown(c)">
-                      {{ cropTitle(c) }} ({{ c.id }})
+                    <button type="button" class="cd-combo-opt" (mousedown)="$event.preventDefault(); pickCropFromDropdown(c)">
+                      {{ cropTitle(c) }}
                     </button>
                   }
                 </div>
@@ -185,7 +186,6 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
               <article class="cd-card" (click)="openCrop(crop)">
                 <div class="cd-card-img-wrap">
                   <img [src]="crop.image" [alt]="cropTitle(crop)" loading="lazy" />
-                  <span class="cd-num-badge">#{{ crop.id }}</span>
                 </div>
                 <div class="cd-card-body">
                   <strong>{{ cropTitle(crop) }}</strong>
@@ -318,6 +318,10 @@ export class CropDirectoryComponent {
   protected categoryLabel(cat: CropCatalogCategory): string {
     const found = this.categories.find(c => c.key === cat);
     return found ? this.locCat(found) : cat;
+  }
+
+  protected closeDropdownSoon(): void {
+    setTimeout(() => this.dropdownOpen.set(false), 180);
   }
 
   protected onDropdownInput(value: string): void {

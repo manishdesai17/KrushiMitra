@@ -308,31 +308,48 @@ export class App implements OnInit {
   protected readonly marketDetailOpen = signal(false);
   protected readonly marketWeightUnit = signal<'qtl' | 'mann20' | 'kg1' | 'g500' | 'g100'>('qtl');
   protected readonly marketBoardSearch = signal('');
+  protected readonly marketFiltersOpen = signal(false);
+  protected readonly primaryNavItems = computed(() => [
+    { page: 'dashboard' as Page, label: this.t('nav.dashboard'), icon: 'home', count: null as string | number | null },
+    { page: 'farms' as Page, label: this.t('nav.farms'), icon: 'map', count: this.farms().length },
+    { page: 'plants' as Page, label: this.t('nav.plants'), icon: 'leaf', count: this.plantJourney.plants().length },
+    { page: 'crop-directory' as Page, label: this.txt('પાકની સંપૂર્ણ માહિતી', 'फसल की पूरी जानकारी', 'Crop Details'), icon: 'sprout', count: null },
+    { page: 'assistant' as Page, label: this.t('nav.assistant'), icon: 'chat', count: this.t('nav.assistantBadge') },
+    { page: 'weather' as Page, label: this.t('nav.weather'), icon: 'weather', count: null },
+    { page: 'crop-health' as Page, label: this.t('nav.cropHealth'), icon: 'health', count: null },
+    { page: 'market' as Page, label: this.t('nav.market'), icon: 'market', count: null },
+    { page: 'expenses' as Page, label: this.t('nav.expenses'), icon: 'expenses', count: null },
+    { page: 'schemes' as Page, label: this.t('nav.schemes'), icon: 'schemes', count: null }
+  ]);
+  protected readonly managementNavItems = computed(() => [
+    { page: 'support' as Page, label: this.t('nav.support'), icon: 'chat' },
+    { page: 'profile' as Page, label: this.t('nav.profile'), icon: 'users' }
+  ]);
   protected readonly marketStockBoard = computed(() => {
     const live = this.marketBoardPrices();
     const q = this.marketBoardSearch().trim().toLowerCase();
     return this.marketCropChoices
       .filter(c => !q || `${c.gu} ${c.hi} ${c.en} ${c.value}`.toLowerCase().includes(q))
       .map(crop => {
-      const searchKey = crop.value.split('(')[0].trim().toLowerCase();
-      const matches = live.filter(item => {
-        const comm = (item.commodity || '').toLowerCase();
-        return comm === crop.value.toLowerCase() || comm.includes(searchKey) || searchKey.includes(comm);
+        const searchKey = crop.value.split('(')[0].trim().toLowerCase();
+        const matches = live.filter(item => {
+          const comm = (item.commodity || '').toLowerCase();
+          return comm === crop.value.toLowerCase() || comm.includes(searchKey) || searchKey.includes(comm);
+        });
+        const best = matches[0] ?? null;
+        const modal = best ? (best.modalPrice ?? best.reportedPrice) : null;
+        return {
+          crop,
+          best,
+          modal,
+          min: best?.minPrice ?? null,
+          max: best?.maxPrice ?? null,
+          market: best?.market ?? '',
+          district: best?.district || best?.state || '',
+          date: best?.arrivalDate ?? '',
+          count: matches.length
+        };
       });
-      const best = matches[0] ?? null;
-      const modal = best ? (best.modalPrice ?? best.reportedPrice) : null;
-      return {
-        crop,
-        best,
-        modal,
-        min: best?.minPrice ?? null,
-        max: best?.maxPrice ?? null,
-        market: best?.market ?? '',
-        district: best?.district || best?.state || '',
-        date: best?.arrivalDate ?? '',
-        count: matches.length
-      };
-    });
   });
   protected readonly profilePakTemplates = CROP_GUIDES;
   protected readonly profilePakKey = signal(CROP_GUIDES[0].id);
@@ -1361,10 +1378,27 @@ export class App implements OnInit {
     });
   }
 
-  protected openCropHealthAssistant(form: NgForm): void {
-    const cropName = this.healthCrop().trim();
+  protected onCropHealthPhotoPicked(event: Event): void {
+    this.selectImage(event);
+    if (!this.healthCrop().trim()) {
+      const firstPlant = this.plantJourney.plants()[0];
+      if (firstPlant) this.healthCrop.set(firstPlant.name);
+    }
+    setTimeout(() => {
+      if (this.selectedImage() && !this.diseaseScanning()) {
+        this.runCropHealthScan();
+      }
+    }, 120);
+  }
+
+  protected openCropHealthAssistant(_form?: NgForm): void {
+    this.runCropHealthScan();
+  }
+
+  protected runCropHealthScan(): void {
+    const cropName = this.healthCrop().trim() || this.txt('તમારો પાક', 'आपकी फसल', 'Your Crop');
     const symptomsText = this.healthSymptoms().trim();
-    if (!cropName || (!this.selectedImage() && (form.invalid || symptomsText.length < 10)) || this.diseaseScanning()) return;
+    if ((!this.selectedImage() && symptomsText.length < 5) || this.diseaseScanning()) return;
 
     const matchedPlant = this.plantJourney.plants().find(p => p.name.toLocaleLowerCase() === cropName.toLocaleLowerCase());
     const matchedCrop = this.crops().find(c => c.name.toLocaleLowerCase() === cropName.toLocaleLowerCase());

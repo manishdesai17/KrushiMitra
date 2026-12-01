@@ -60,48 +60,36 @@
 
     <div class="nav-caption">{{ t('nav.groupFarm') }}</div>
     <nav class="primary-nav" [attr.aria-label]="t('nav.groupFarm')">
-      <button class="nav-item" [class.nav-active]="activePage() === 'dashboard'" (click)="setPage('dashboard')">
-        <svg lucideHouse [size]="18"></svg><span>{{ t('nav.dashboard') }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'farms'" (click)="setPage('farms')">
-        <svg lucideMap [size]="18"></svg><span>{{ t('nav.farms') }}</span><span class="nav-count">{{ farms().length
-          }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'plants'" (click)="plantJourney.selectedPlantId.set(null); setPage('plants')">
-        <svg lucideLeaf [size]="18"></svg><span>{{ t('nav.plants') }}</span><span class="nav-count">{{ plantJourney.plants().length }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'crop-directory'" (click)="setPage('crop-directory')">
-        <svg lucideSprout [size]="18"></svg><span>{{ txt('100 પાક માહિતી', '100 फसल जानकारी', '100 Crops Guide') }}</span><span class="nav-count">100</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'assistant'" (click)="setPage('assistant')">
-        <svg lucideMessageCircleMore [size]="18"></svg><span>{{ t('nav.assistant') }}</span><span class="nav-new">{{
-          t('nav.assistantBadge') }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'weather'" (click)="setPage('weather')">
-        <svg lucideCloudSun [size]="18"></svg><span>{{ t('nav.weather') }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'crop-health'" (click)="setPage('crop-health')">
-        <svg lucideShieldCheck [size]="18"></svg><span>{{ t('nav.cropHealth') }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'market'" (click)="setPage('market')">
-        <svg lucideActivity [size]="18"></svg><span>{{ t('nav.market') }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'expenses'" (click)="setPage('expenses')">
-        <svg lucideNotebookPen [size]="18"></svg><span>{{ t('nav.expenses') }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'schemes'" (click)="setPage('schemes')">
-        <svg lucideArrowUpRight [size]="18"></svg><span>{{ t('nav.schemes') }}</span>
-      </button>
+      @for (item of primaryNavItems(); track item.page) {
+        <button class="nav-item" [class.nav-active]="activePage() === item.page"
+          (click)="item.page === 'plants' && plantJourney.selectedPlantId.set(null); setPage(item.page)">
+          @if (item.icon === 'home') { <svg lucideHouse [size]="18"></svg> }
+          @else if (item.icon === 'map') { <svg lucideMap [size]="18"></svg> }
+          @else if (item.icon === 'leaf') { <svg lucideLeaf [size]="18"></svg> }
+          @else if (item.icon === 'sprout') { <svg lucideSprout [size]="18"></svg> }
+          @else if (item.icon === 'chat') { <svg lucideMessageCircleMore [size]="18"></svg> }
+          @else if (item.icon === 'weather') { <svg lucideCloudSun [size]="18"></svg> }
+          @else if (item.icon === 'health') { <svg lucideShieldCheck [size]="18"></svg> }
+          @else if (item.icon === 'market') { <svg lucideActivity [size]="18"></svg> }
+          @else if (item.icon === 'expenses') { <svg lucideNotebookPen [size]="18"></svg> }
+          @else { <svg lucideArrowUpRight [size]="18"></svg> }
+          <span>{{ item.label }}</span>
+          @if (item.count !== null) {
+            <span [class]="item.page === 'assistant' ? 'nav-new' : 'nav-count'">{{ item.count }}</span>
+          }
+        </button>
+      }
     </nav>
 
     <div class="nav-caption secondary-caption">{{ t('nav.management') }}</div>
     <nav class="primary-nav" [attr.aria-label]="t('nav.management')">
-      <button class="nav-item" [class.nav-active]="activePage() === 'support'" (click)="setPage('support')">
-        <svg lucideMessageCircleMore [size]="18"></svg><span>{{ t('nav.support') }}</span>
-      </button>
-      <button class="nav-item" [class.nav-active]="activePage() === 'profile'" (click)="setPage('profile')">
-        <svg lucideUsers [size]="18"></svg><span>{{ t('nav.profile') }}</span>
-      </button>
+      @for (item of managementNavItems(); track item.page) {
+        <button class="nav-item" [class.nav-active]="activePage() === item.page" (click)="setPage(item.page)">
+          @if (item.icon === 'chat') { <svg lucideMessageCircleMore [size]="18"></svg> }
+          @else { <svg lucideUsers [size]="18"></svg> }
+          <span>{{ item.label }}</span>
+        </button>
+      }
     </nav>
 
     <div class="sidebar-bottom">
@@ -257,10 +245,13 @@
                 </div>
                 <div class="km-selected-farm-actions">
                   <button type="button" class="km-link-btn" (click)="openAddPlantPage(farm.name)">
-                    <svg lucidePlus [size]="14"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add Pak') }}
+                    <svg lucidePlus [size]="14"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add Crop') }}
                   </button>
                   <button type="button" class="km-link-btn" (click)="openFarmDialog(farm)">
                     <svg lucidePencil [size]="13"></svg> {{ t('common.edit') }}
+                  </button>
+                  <button type="button" class="km-link-btn danger-link" (click)="deleteFarm(farm.id)">
+                    <svg lucideTrash [size]="13"></svg> {{ txt('દૂર કરો', 'हटाएँ', 'Remove') }}
                   </button>
                 </div>
               </div>
@@ -290,16 +281,16 @@
               </button>
               @if (homeFilteredPlants().length > 0) {
                 <button type="button" class="button button-primary km-add-plant-sm" (click)="openAddPlantPage(selectedHomeFarmName())">
-                  <svg lucidePlus [size]="15"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add Pak') }}
+                  <svg lucidePlus [size]="15"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add Crop') }}
                 </button>
               }
             </div>
           </div>
           @if (homeFilteredPlants().length === 0) {
             <div class="km-alert-empty">
-              <p>{{ selectedHomeFarmName() ? txt('આ ખેતરમાં હજુ કોઈ પાક/છોડ ઉમેર્યો નથી.', 'इस खेत में अभी कोई फसल नहीं जोड़ी गई है।', 'No crops added to this farm yet.') : txt('તમારા પાકની વાવણીથી લણણી સુધીની સ્માર્ટ યાત્રા શરૂ કરો.', 'अपनी फसल की बुवाई से कटाई तक की स्मार्ट यात्रा शुरू करें।', 'Start your smart crop journey from sowing to harvesting.') }}</p>
+              <p>{{ selectedHomeFarmName() ? txt('આ ખેતરમાં હજુ કોઈ પાક ઉમેર્યો નથી.', 'इस खेत में अभी कोई फसल नहीं जोड़ी गई है।', 'No crops added to this farm yet.') : txt('તમારા પાકની વાવણીથી લણણી સુધીની સંપૂર્ણ માહિતી માટે નવો પાક ઉમેરો.', 'अपनी फसल की बुवाई से कटाई तक की पूरी जानकारी के लिए नई फसल जोड़ें।', 'Add your crop to track sowing to harvest step by step.') }}</p>
               <button type="button" class="button button-primary" (click)="openAddPlantPage(selectedHomeFarmName())">
-                <svg lucidePlus [size]="16"></svg> {{ txt('નવો પાક / છોડ ઉમેરો', 'नई फसल / पौधा जोड़ें', 'Add New Plant') }}
+                <svg lucidePlus [size]="16"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add New Crop') }}
               </button>
             </div>
           } @else {
@@ -309,12 +300,18 @@
                   <img [src]="plant.photoUrl" [alt]="plant.name" />
                   <div class="km-dash-plant-meta">
                     <strong>{{ plant.name }}</strong>
-                    <small>{{ plant.farmName || '—' }} · {{ plantAgeDays(plant.sowingDate) }} {{ txt('દિવસ', 'दिन', 'Days') }}</small>
+                    <small>{{ txt('ખેતર:', 'खेत:', 'Farm:') }} {{ plant.farmName || '—' }} · {{ txt('વાવણી:', 'बुवाई:', 'Sown:') }} {{ plant.sowingDate }}</small>
+                    <small>{{ txt('દિવસ', 'दिन', 'Day') }} {{ plantAgeDays(plant.sowingDate) }}</small>
                   </div>
-                  <button type="button" class="km-dash-plant-del" [attr.aria-label]="txt('દૂર કરો', 'हटाएँ', 'Remove')"
-                    (click)="$event.stopPropagation(); deletePlantFromDashboard(plant.id)">
-                    <svg lucideTrash [size]="14"></svg>
-                  </button>
+                  <div class="km-dash-plant-actions">
+                    <button type="button" class="km-dash-open-btn" (click)="$event.stopPropagation(); openPlantById(plant.id)">
+                      {{ txt('જુઓ', 'देखें', 'Open') }}
+                    </button>
+                    <button type="button" class="km-dash-plant-del labeled" [attr.aria-label]="txt('દૂર કરો', 'हटाएँ', 'Remove')"
+                      (click)="$event.stopPropagation(); deletePlantFromDashboard(plant.id)">
+                      <svg lucideTrash [size]="13"></svg> {{ txt('દૂર કરો', 'हटाएँ', 'Remove') }}
+                    </button>
+                  </div>
                 </article>
               }
             </div>
@@ -419,11 +416,11 @@
           </button>
         </section>
 
-        <!-- Simple Button to Open 100 Crops List (With Images, Names & Full Details) -->
+        <!-- Simple Button to Open Crop Details Directory -->
         <section class="km-all100-banner">
           <button type="button" class="button button-primary km-all100-btn" (click)="setPage('crop-directory')">
             <svg lucideSprout [size]="18"></svg>
-            <span>{{ txt('🌾 બધા 100 પાકની યાદી જુઓ (ફોટો, વાવણી, કાપણી, નફો અને રોગ)', '🌾 सभी 100 फसलों की सूची देखें (फोटो, बुवाई, कटाई, लाभ व रोग)', '🌾 View All 100 Crops (Photos, Sowing, Cut, Profit & Pests)') }}</span>
+            <span>{{ txt('🌾 પાકની સંપૂર્ણ માહિતી જુઓ (વાવણી, કાપણી, નફો અને રોગ)', '🌾 फसल की पूरी जानकारी देखें (बुवाई, कटाई, लाभ व रोग)', '🌾 View Full Crop Details (Sowing, Harvest, Profit & Pests)') }}</span>
             <svg lucideArrowRight [size]="18"></svg>
           </button>
         </section>
@@ -451,7 +448,7 @@
               <h2>🔔 {{ t('crop.dailyAlertsTitle') }}</h2>
               @if (selectedHomeFarmName()) { <small>{{ selectedHomeFarmName() }}</small> }
             </div>
-            <button type="button" class="km-link-btn" (click)="openCropDialog()">
+            <button type="button" class="km-link-btn" (click)="openAddPlantPage(selectedHomeFarmName())">
               <svg lucidePlus [size]="14"></svg> {{ t('crop.add') }}
             </button>
           </div>
@@ -459,7 +456,7 @@
           @if (homeFilteredCareNotifications().length === 0) {
           <div class="km-alert-empty">
             <p>{{ t('crop.dailyAlertsEmpty') }}</p>
-            <button type="button" class="button button-primary" (click)="openCropDialog()">
+            <button type="button" class="button button-primary" (click)="openAddPlantPage(selectedHomeFarmName())">
               <svg lucidePlus [size]="16"></svg> {{ t('crop.addFirst') }}
             </button>
           </div>
@@ -1043,47 +1040,41 @@
 
         <div class="market-results">
           <h2>{{ t('market.resultsTitle') }} ({{ marketPrices().length }})</h2>
-          <div class="market-table-wrap">
-            <table class="market-table market-mandi-table">
-              <thead>
-                <tr>
-                  <th>{{ txt('સરખાવો', 'तुलना', 'Compare') }}</th>
-                  <th>{{ t('market.commodity') }} / {{ txt('જાત', 'किस्म', 'Variety') }}</th>
-                  <th>{{ t('market.marketName') }}</th>
-                  <th>{{ t('market.district') }}</th>
-                  <th>{{ t('market.minPrice') }} ({{ marketUnitLabel() }})</th>
-                  <th>{{ t('market.maxPrice') }} ({{ marketUnitLabel() }})</th>
-                  <th>{{ t('market.modalPrice') }} ({{ marketUnitLabel() }})</th>
-                  <th>{{ t('market.arrivalDate') }}</th>
-                  @if (marketTransportRate() > 0) {<th>{{ t('market.estimatedNet') }}</th>}
-                </tr>
-              </thead>
-              <tbody>@for (price of marketPrices(); track $index) {
-                <tr [class.compared-row]="isMarketCompared(price)">
-                  <td [attr.data-label]="txt('સરખાવો', 'तुलना', 'Compare')">
-                    <input type="checkbox" [checked]="isMarketCompared(price)" (change)="toggleCompareMarket(price)"
-                      [attr.aria-label]="price.market" />
-                  </td>
-                  <td [attr.data-label]="t('market.commodity')">
-                    <strong>{{ price.commodity }}</strong>
-                    <small>{{ price.variety || '—' }}</small>
-                  </td>
-                  <td [attr.data-label]="t('market.marketName')"><strong>{{ price.market }}</strong></td>
-                  <td [attr.data-label]="t('market.district')">{{ price.district || price.state }}</td>
-                  <td [attr.data-label]="t('market.minPrice')">₹{{ convertMarketPrice(price.minPrice) }}</td>
-                  <td [attr.data-label]="t('market.maxPrice')">₹{{ convertMarketPrice(price.maxPrice) }}</td>
-                  <td [attr.data-label]="t('market.modalPrice')" class="modal-price-cell">
+          <div class="market-mandi-cards-grid">
+            @for (price of marketPrices(); track $index) {
+              <article class="mandi-price-card" [class.compared-row]="isMarketCompared(price)">
+                <div class="mandi-card-head">
+                  <div>
+                    <strong>📍 {{ price.market }}</strong>
+                    <small>{{ price.district || '—' }} · {{ price.state }}</small>
+                  </div>
+                  <label class="mandi-compare-check">
+                    <input type="checkbox" [checked]="isMarketCompared(price)" (change)="toggleCompareMarket(price)" />
+                    <span>{{ txt('સરખાવો', 'तुलना', 'Compare') }}</span>
+                  </label>
+                </div>
+
+                <div class="mandi-card-what">
+                  <span>🌾 {{ price.commodity }} {{ price.variety ? '(' + price.variety + ')' : '' }}</span>
+                  <small>📅 {{ price.arrivalDate }}</small>
+                </div>
+
+                <div class="mandi-card-prices">
+                  <div class="mandi-main-price">
+                    <small>{{ t('market.modalPrice') }}</small>
                     <strong>₹{{ convertMarketPrice(price.modalPrice ?? price.reportedPrice) }}</strong>
-                    <small>₹ / {{ marketUnitLabel() }}</small>
-                  </td>
-                  <td [attr.data-label]="t('market.arrivalDate')">{{ price.arrivalDate }}</td>
-                  @if (marketTransportRate() > 0) {
-                    <td [attr.data-label]="t('market.estimatedNet')"><strong>₹{{ estimatedNetPrice(price) ?? '—' }}</strong></td>
-                  }
-                </tr>
-                }
-              </tbody>
-            </table>
+                    <span>/ {{ marketUnitLabel() }}</span>
+                  </div>
+                  <div class="mandi-range-pills">
+                    <span>{{ txt('ઓછામાં ઓછો:', 'न्यूनतम:', 'Min:') }} <strong>₹{{ convertMarketPrice(price.minPrice) }}</strong></span>
+                    <span>{{ txt('વધુમાં વધુ:', 'अधिकतम:', 'Max:') }} <strong>₹{{ convertMarketPrice(price.maxPrice) }}</strong></span>
+                    @if (marketTransportRate() > 0 && estimatedNetPrice(price) !== null) {
+                      <span>{{ t('market.estimatedNet') }}: <strong>₹{{ estimatedNetPrice(price) }}</strong></span>
+                    }
+                  </div>
+                </div>
+              </article>
+            }
           </div>
         </div>
         } @else if (!marketError()) {
@@ -1116,10 +1107,19 @@
         <!-- Smartphone Scanner HUD (Inspired by PlantGuard Reference Image) -->
         <div class="scanner-hud-box">
           <div class="scanner-actions-row">
-            <input type="file" #cameraScanInput accept="image/jpeg,image/png,.jpg,.jpeg,.png" capture="environment" hidden (change)="selectImage($event)">
-            <input type="file" #galleryScanInput accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden (change)="selectImage($event)">
+            <input type="file" #cameraScanInput accept="image/jpeg,image/png,.jpg,.jpeg,.png" capture="environment" hidden (change)="onCropHealthPhotoPicked($event)">
+            <input type="file" #galleryScanInput accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden (change)="onCropHealthPhotoPicked($event)">
             <button type="button" class="button button-primary" (click)="cameraScanInput.click()">📸 {{ t('scan.cameraBtn') }}</button>
             <button type="button" class="button button-outline" (click)="galleryScanInput.click()">🖼️ {{ t('scan.galleryBtn') }}</button>
+          </div>
+
+          <div class="km-crop-chips" style="margin-top:8px;">
+            @for (guide of cropGuides.slice(0, 8); track guide.id) {
+              <button type="button" class="km-crop-chip" [class.active]="healthCrop() === loc(guide.name)"
+                (click)="healthCrop.set(loc(guide.name))">
+                <strong>{{ loc(guide.name) }}</strong>
+              </button>
+            }
           </div>
 
           @if (imagePreview()) {
@@ -1135,18 +1135,18 @@
         </div>
 
         <form #cropHealthForm="ngForm" (ngSubmit)="openCropHealthAssistant(cropHealthForm)">
-          <label class="form-field"><span>{{ t('cropHealth.crop') }}</span>
-            <input [ngModel]="healthCrop()" (ngModelChange)="healthCrop.set($event)" name="healthCrop" list="scan-crop-list" required maxlength="100" [placeholder]="t('cropHealth.cropPlaceholder')">
+          <label class="form-field"><span>{{ t('cropHealth.crop') }} ({{ txt('વૈકલ્પિક', 'वैकल्पिक', 'Optional') }})</span>
+            <input [ngModel]="healthCrop()" (ngModelChange)="healthCrop.set($event)" name="healthCrop" list="scan-crop-list" maxlength="100" [placeholder]="t('cropHealth.cropPlaceholder')">
             <datalist id="scan-crop-list">
               @for (guide of cropGuides; track guide.id) {<option [value]="loc(guide.name)"></option>}
             </datalist>
           </label>
           <label class="form-field"><span>{{ t('cropHealth.symptoms') }}</span><textarea [ngModel]="healthSymptoms()"
-              (ngModelChange)="healthSymptoms.set($event)" name="healthSymptoms" [required]="!selectedImage()" [minlength]="selectedImage() ? 0 : 10"
+              (ngModelChange)="healthSymptoms.set($event)" name="healthSymptoms" [required]="!selectedImage()"
               maxlength="1500" rows="3" [placeholder]="t('cropHealth.symptomsPlaceholder')"></textarea><small
               class="field-hint">{{ healthSymptoms().length }}/1500</small></label>
           @if (voiceStatus()) {<p class="voice-status" role="alert">{{ voiceStatus() }}</p>}
-          <button class="button button-primary health-submit" type="submit" [disabled]="!healthCrop().trim() || (!selectedImage() && healthSymptoms().trim().length < 10) || diseaseScanning()">
+          <button class="button button-primary health-submit" type="submit" [disabled]="(!selectedImage() && healthSymptoms().trim().length < 5) || diseaseScanning()">
             @if (diseaseScanning()) {<span class="button-loader"></span>{{ t('scan.scanning') }}}
             @else {🔬 {{ t('scan.startScan') }} <svg lucideArrowUpRight [size]="16"></svg>}
           </button>
@@ -2141,15 +2141,10 @@
 
       @if (plantJourney.dailyNotifications().length === 0 && todayCareNotifications().length === 0) {
       <div class="km-alert-empty">
-        <p>{{ t('crop.dailyAlertsEmpty') }}</p>
-        <div class="km-alert-actions">
-          <button type="button" class="button button-primary" (click)="notificationsOpen.set(false); plantJourney.selectedPlantId.set(null); setPage('plants')">
-            <svg lucidePlus [size]="16"></svg> {{ t('nav.plants') }}
-          </button>
-          <button type="button" class="button button-outline" (click)="notificationsOpen.set(false); openCropDialog()">
-            <svg lucidePlus [size]="16"></svg> {{ t('crop.addFirst') }}
-          </button>
-        </div>
+        <p>{{ txt('હજુ કોઈ સૂચના નથી. તમારો પહેલો પાક ઉમેરો એટલે રોજની સિંચાઈ, ખાતર અને કાળજીની સૂચના મળશે.', 'अभी कोई सूचना नहीं है। अपनी पहली फसल जोड़ें ताकि रोज़ सिंचाई व खाद की सूचना मिले।', 'No alerts yet. Add your first crop to get daily irrigation, fertilizer & care reminders.') }}</p>
+        <button type="button" class="button button-primary" (click)="notificationsOpen.set(false); openAddPlantPage()">
+          <svg lucidePlus [size]="16"></svg> {{ txt('નવો પાક ઉમેરો', 'नई फसल जोड़ें', 'Add New Crop') }}
+        </button>
       </div>
       } @else {
       <div class="km-alert-list">
@@ -2161,12 +2156,20 @@
               <strong>{{ notif.title }}</strong>
               <small>{{ notif.date }}</small>
             </div>
+            <button type="button" class="bubble-listen-btn" (click)="speakText(notif.title + '. ' + notif.message)">
+              <svg lucideVolume2 [size]="14"></svg> {{ t('assistant.listenAnswer') }}
+            </button>
           </div>
           <p class="km-alert-desc">{{ notif.message }}</p>
           <div class="km-alert-actions">
             <button type="button" class="button button-primary" (click)="openPlantFromNotification(notif.plantId, notif.id)">
-              {{ t('nav.plants') }} <svg lucideArrowUpRight [size]="14"></svg>
+              {{ txt('પાક ખોલો', 'फसल खोलें', 'Open Crop') }} <svg lucideArrowUpRight [size]="14"></svg>
             </button>
+            @if (!notif.read) {
+              <button type="button" class="button button-outline" (click)="plantJourney.markNotificationRead(notif.id)">
+                <svg lucideCheck [size]="14"></svg> {{ txt('વાંચ્યું', 'पढ़ा गया', 'Mark Read') }}
+              </button>
+            }
           </div>
         </article>
         }

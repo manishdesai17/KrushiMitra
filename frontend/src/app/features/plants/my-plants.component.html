@@ -16,6 +16,13 @@
     </div>
   </div>
 
+  @if (savedBanner()) {
+    <div class="farm-note-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;">
+      <span>{{ savedBanner() }}</span>
+      <button type="button" class="icon-button" (click)="savedBanner.set('')"><svg lucideX [size]="15"></svg></button>
+    </div>
+  }
+
   <!-- Crop Header -->
   <header class="plant-hero-header">
     <div class="plant-hero-photo">
@@ -119,6 +126,56 @@
         </button>
       </div>
     </div>
+
+    <!-- Visual Crop Condition & Next Flow Stepper -->
+    @if (currentPlantStage(); as currStage) {
+      <div class="condition-flow-grid">
+        <article class="condition-visual-card">
+          <div class="condition-visual-head">
+            <span class="stage-age-chip">{{ txt('હાલની સ્થિતિ', 'वर्तमान स्थिति', 'Current Condition') }} · {{ txt('દિવસ', 'दिन', 'Day') }} {{ selectedPlantAge() }}</span>
+            <strong>{{ loc(currStage.title) }}</strong>
+          </div>
+          <div class="condition-media-row">
+            <app-crop-growth-illustration
+              [cropName]="plant.name"
+              [day]="selectedPlantAge()"
+              [totalDays]="plant.cycleDays"
+              [stage]="currStage.visualStage"
+              [altText]="plant.name"
+              [dayLabel]="txt('દિવસ', 'दिन', 'Day')" />
+            <img [src]="plant.photoUrl" [alt]="plant.name" class="condition-real-photo" />
+          </div>
+          <p class="condition-cue">✅ {{ loc(currStage.description) }}</p>
+        </article>
+
+        <article class="next-flow-card">
+          <h3>➡️ {{ txt('આગળની પ્રક્રિયા (Next Flow)', 'अगला चरण (Next Flow)', 'Next Flow & Upcoming Steps') }}</h3>
+          <div class="flow-step active">
+            <span class="flow-dot">1</span>
+            <div>
+              <strong>{{ txt('અત્યારે:', 'अभी:', 'Now:') }} {{ loc(currStage.title) }}</strong>
+              <small>{{ loc(currStage.description) }}</small>
+            </div>
+          </div>
+          @if (nextPlantStage(); as nxt) {
+            <div class="flow-step upcoming" (click)="openStageDetail(nxt.id)" style="cursor:pointer;">
+              <span class="flow-dot">2</span>
+              <div>
+                <strong>{{ txt('આગળ:', 'अगला:', 'Next:') }} {{ loc(nxt.title) }} ({{ txt('દિવસ', 'दिन', 'Day') }} {{ nxt.startDay }})</strong>
+                <small>{{ loc(nxt.description) }}</small>
+              </div>
+            </div>
+          }
+          <div class="flow-step harvest">
+            <span class="flow-dot">🌾</span>
+            <div>
+              <strong>{{ txt('લણણી અંદાજ:', 'कटाई अनुमान:', 'Harvest Estimate:') }} {{ plant.expectedHarvestDate }}</strong>
+              <small>{{ txt('બાકી દિવસો:', 'शेष दिन:', 'Days remaining:') }} {{ plant.cycleDays - selectedPlantAge() > 0 ? plant.cycleDays - selectedPlantAge() : 0 }}</small>
+            </div>
+          </div>
+        </article>
+      </div>
+    }
 
     <div class="overview-summary-grid">
       <article class="overview-card">
@@ -935,16 +992,17 @@
         <span>{{ txt('પાક પસંદ કરો (Select Pak)', 'फसल चुनें (Select Pak)', 'Select Crop') }}</span>
         <div class="combo-suggest-wrap">
           <input [ngModel]="cropQuickSearch()" (focus)="cropDropdownOpen.set(true)"
+            (blur)="closeCropDropdownSoon()"
             (ngModelChange)="on100CropSearchInput($event)" name="plantQuick100" autocomplete="off"
             [placeholder]="txt('Select...', 'Select...', 'Select...')" />
           @if (cropDropdownOpen()) {
             <div class="combo-suggest-menu" role="listbox">
-              <button type="button" class="combo-suggest-opt head" (click)="cropDropdownOpen.set(false)">
+              <button type="button" class="combo-suggest-opt head" (mousedown)="$event.preventDefault(); cropDropdownOpen.set(false)">
                 {{ txt('Select', 'Select', 'Select') }}
               </button>
               @for (c of filtered100Crops(); track c.id) {
-                <button type="button" class="combo-suggest-opt" (click)="pick100Crop(c)">
-                  {{ txt(c.nameGu, c.nameHi, c.nameEn) }} ({{ c.id }})
+                <button type="button" class="combo-suggest-opt" (mousedown)="$event.preventDefault(); pick100Crop(c)">
+                  {{ txt(c.nameGu, c.nameHi, c.nameEn) }}
                 </button>
               }
             </div>

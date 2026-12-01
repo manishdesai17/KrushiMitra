@@ -140,19 +140,23 @@ export function buildStructuredPlantScanReport(input: BuildScanReportInput): Cro
       ? `फसल: ${cropName}। चरण: ${stagePart}`
       : `Crop: ${cropName}. Stage: ${stagePart}`;
 
-  if (metrics?.isUnclear) {
+  const noFoliageInFrame = metrics
+    ? (metrics.greenRatio < 0.06 && metrics.yellowRatio < 0.12 && !trimmedSymptoms)
+    : false;
+
+  if (metrics?.isUnclear || noFoliageInFrame) {
     const statusLabel = gu
-      ? '📷 ફોટો અસ્પષ્ટ છે — સાફ ફોટો ફરી અપલોડ કરો'
+      ? '📷 ફોટો અસ્પષ્ટ છે અથવા પાકના પાન સ્પષ્ટ દેખાતા નથી — સાફ ફોટો ફરી અપલોડ કરો'
       : hi
-        ? '📷 फोटो स्पष्ट नहीं है — साफ़ फोटो दोबारा अपलोड करें'
-        : '📷 Photo Unclear — Upload Another Clear Photo';
+        ? '📷 फोटो स्पष्ट नहीं है या फसल की पत्तियाँ साफ़ नहीं दिख रहीं — साफ़ फोटो दोबारा अपलोड करें'
+        : '📷 Photo Unclear or Leaf Not Visible — Upload Another Photo';
 
     const advisorNote = backendAiNote || '';
     const spokenSummary = gu
-      ? `${statusLabel}. ${cropAndStage}. આ ફોટો અંધારો, ઝાંખો અથવા ઓછી સ્પષ્ટતા વાળો છે, તેથી ખોટું નિદાન આપવું યોગ્ય નથી. કૃપા કરીને સવારના સૂર્યપ્રકાશમાં પાન અને થડનો નજીકનો સાફ ફોટો ફરી અપલોડ કરો.`
+      ? `${statusLabel}. ${cropAndStage}. આ ફોટામાં પાકના પાન સ્પષ્ટ દેખાતા નથી, તેથી ખોટું નિદાન આપવું યોગ્ય નથી. કૃપા કરીને સવારના સૂર્યપ્રકાશમાં પાનનો નજીકનો સાફ ફોટો ફરી અપલોડ કરો.`
       : hi
-        ? `${statusLabel}. यह फोटो साफ़ नहीं है, इसलिए गलत निदान नहीं दिया गया है। दिन की रोशनी में साफ़ फोटो दोबारा अपलोड करें।`
-        : `${statusLabel}. The uploaded image lacks clear lighting or detail, so no diagnosis is guessed. Upload a bright daylight close-up.`;
+        ? `${statusLabel}. इस फोटो में फसल की पत्तियाँ साफ़ नहीं दिख रहीं, इसलिए गलत निदान नहीं दिया गया है। दिन की रोशनी में पत्ती का नज़दीकी साफ़ फोटो अपलोड करें।`
+        : `${statusLabel}. Leaf detail is not clearly visible in this image, so no diagnosis is guessed. Upload a bright daylight close-up of the crop leaf.`;
 
     return {
       status: 'unclear',
@@ -207,10 +211,11 @@ export function buildStructuredPlantScanReport(input: BuildScanReportInput): Cro
     };
   }
 
-  const yellowFlag = (metrics ? metrics.yellowRatio >= 0.14 : false) || /yellow|પીળા|પીળાશ|पीला/i.test(trimmedSymptoms);
-  const spotFlag = (metrics ? metrics.brownRatio >= 0.10 : false) || hasYellowOrSpotSymptoms;
+  const yellowFlag = (metrics ? metrics.yellowRatio >= 0.10 : false) || /yellow|પીળા|પીળાશ|पीला/i.test(trimmedSymptoms);
+  const spotFlag = (metrics ? metrics.brownRatio >= 0.08 : false) || hasYellowOrSpotSymptoms;
+  const dryStressFlag = metrics ? (metrics.yellowRatio + metrics.brownRatio > metrics.greenRatio && metrics.greenRatio >= 0.05) : false;
   const lowFoliageEvidence = metrics ? (metrics.greenRatio < 0.08 && !spotFlag && !yellowFlag) : false;
-  const issueDetected = spotFlag || yellowFlag || trimmedSymptoms.length >= 10;
+  const issueDetected = spotFlag || yellowFlag || dryStressFlag || trimmedSymptoms.length >= 10;
 
   if (!issueDetected && !lowFoliageEvidence) {
     const statusLabel = gu

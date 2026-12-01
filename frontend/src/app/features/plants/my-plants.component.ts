@@ -110,6 +110,7 @@ export class MyPlantsComponent {
   protected readonly calendarFilter = signal<'all' | 'upcoming' | 'completed'>('all');
   protected readonly prefsOpen = signal(false);
   protected readonly selectedStageId = signal<string | null>(null);
+  protected readonly savedBanner = signal('');
 
   // Weather state per selected plant
   protected readonly weatherLoading = signal(false);
@@ -177,6 +178,14 @@ export class MyPlantsComponent {
   protected readonly currentPlantStage = computed<ComputedPlantStage | null>(() => {
     const stages = this.selectedPlantStages();
     return stages.find(s => s.status === 'current') ?? stages[stages.length - 1] ?? null;
+  });
+
+  protected readonly nextPlantStage = computed<ComputedPlantStage | null>(() => {
+    const stages = this.selectedPlantStages();
+    const curr = this.currentPlantStage();
+    if (!curr) return null;
+    const idx = stages.findIndex(s => s.id === curr.id);
+    return idx >= 0 && idx + 1 < stages.length ? stages[idx + 1] : null;
   });
 
   protected readonly selectedStageDetail = computed<StageInstructionDetail | null>(() => {
@@ -319,6 +328,10 @@ export class MyPlantsComponent {
     this.dialogOpen.set(true);
   }
 
+  protected closeCropDropdownSoon(): void {
+    setTimeout(() => this.cropDropdownOpen.set(false), 180);
+  }
+
   protected on100CropSearchInput(value: string): void {
     this.cropQuickSearch.set(value);
     this.cropDropdownOpen.set(true);
@@ -431,6 +444,11 @@ export class MyPlantsComponent {
 
     this.dialogOpen.set(false);
     this.openPlantDashboard(saved);
+    this.savedBanner.set(this.txt(
+      `✅ "${saved.name}" પાક ઉમેરાઈ ગયો! (ખેતર: ${saved.farmName || '—'}, વાવણી: ${saved.sowingDate})`,
+      `✅ "${saved.name}" फसल जुड़ गई! (खेत: ${saved.farmName || '—'}, बुवाई: ${saved.sowingDate})`,
+      `✅ "${saved.name}" saved! (Farm: ${saved.farmName || '—'}, Sown: ${saved.sowingDate})`
+    ));
   }
 
   protected openPlantDashboard(plant: PlantRecord): void {

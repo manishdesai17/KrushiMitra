@@ -44,16 +44,16 @@ export interface CropCategoryMeta {
 }
 
 export const CROP_DIRECTORY_CATEGORIES: CropCategoryMeta[] = [
-  { key: 'all', labelGu: 'બધા (100)', labelHi: 'सभी (100)', labelEn: 'All (100)' },
-  { key: 'cereal', labelGu: 'અનાજના પાક (1-8)', labelHi: 'अनाज (1-8)', labelEn: 'Cereals (1-8)' },
-  { key: 'pulse', labelGu: 'કઠોળના પાક (9-17)', labelHi: 'दलहन (9-17)', labelEn: 'Pulses (9-17)' },
-  { key: 'oilseed', labelGu: 'તેલીબિયાંના પાક (18-25)', labelHi: 'तिलहन (18-25)', labelEn: 'Oilseeds (18-25)' },
-  { key: 'cash', labelGu: 'રોકડિયા પાક (26-29)', labelHi: 'नकदी फसल (26-29)', labelEn: 'Cash Crops (26-29)' },
-  { key: 'vegetable', labelGu: 'શાકભાજીના પાક (30-54)', labelHi: 'सब्ज़ियाँ (30-54)', labelEn: 'Vegetables (30-54)' },
-  { key: 'fruit', labelGu: 'ફળોના પાક (55-73)', labelHi: 'फल (55-73)', labelEn: 'Fruits (55-73)' },
-  { key: 'spice', labelGu: 'મસાલાના પાક (74-83)', labelHi: 'मसाले (74-83)', labelEn: 'Spices (74-83)' },
-  { key: 'medicinal', labelGu: 'ઔષધીય પાક (84-90)', labelHi: 'औषधीय (84-90)', labelEn: 'Medicinal (84-90)' },
-  { key: 'other', labelGu: 'અન્ય ખેતીના પાક (91-100)', labelHi: 'अन्य फसलें (91-100)', labelEn: 'Other Crops (91-100)' }
+  { key: 'all', labelGu: 'બધા પાક', labelHi: 'सभी फसलें', labelEn: 'All Crops' },
+  { key: 'cereal', labelGu: 'અનાજના પાક', labelHi: 'अनाज', labelEn: 'Cereals' },
+  { key: 'pulse', labelGu: 'કઠોળના પાક', labelHi: 'दलहन', labelEn: 'Pulses' },
+  { key: 'oilseed', labelGu: 'તેલીબિયાં', labelHi: 'तिलहन', labelEn: 'Oilseeds' },
+  { key: 'cash', labelGu: 'રોકડિયા પાક', labelHi: 'नकदी फसल', labelEn: 'Cash Crops' },
+  { key: 'vegetable', labelGu: 'શાકભાજી', labelHi: 'सब्ज़ियाँ', labelEn: 'Vegetables' },
+  { key: 'fruit', labelGu: 'ફળો', labelHi: 'फल', labelEn: 'Fruits' },
+  { key: 'spice', labelGu: 'મસાલા', labelHi: 'मसाले', labelEn: 'Spices' },
+  { key: 'medicinal', labelGu: 'ઔષધીય', labelHi: 'औषधीय', labelEn: 'Medicinal' },
+  { key: 'other', labelGu: 'ચારો અને અન્ય', labelHi: 'चारा व अन्य', labelEn: 'Fodder & Other' }
 ];
 
 interface RawCropSeed {
