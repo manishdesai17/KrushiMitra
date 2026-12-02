@@ -1,4 +1,4 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideArrowLeft, LucidePlus, LucideSearch, LucideSprout, LucideVolume2 } from '@lucide/angular';
 import { SpeechService } from '../../core/assistant/speech.service';
@@ -101,6 +101,12 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
           <article class="cd-info-box">
             <h3>✅ {{ txt('ઉપયોગ અને ફાયદા', 'उपयोग और लाभ', 'Uses & Benefits') }}</h3>
             <p>{{ loc(crop.usesBenefits) }}</p>
+          </article>
+
+          <article class="cd-info-box">
+            <h3>💧 {{ txt('પાણી અને ખાતર વ્યવસ્થા', 'सिंचाई और खाद प्रबंधन', 'Water & Fertilizer Guidance') }}</h3>
+            <p><strong>{{ txt('પિયત:', 'सिंचाई:', 'Irrigation:') }}</strong> {{ txt('વાવણી પછી તરત હળવું પિયત અને ત્યારબાદ જમીનના ભેજ મુજબ 7–12 દિવસે (ટપક પિયત શ્રેષ્ઠ).', 'बुवाई के तुरंत बाद हल्की सिंचाई, फिर मिट्टी की नमी अनुसार 7–12 दिन में (ड्रिप श्रेष्ठ)।', 'Light irrigation right after sowing, then every 7–12 days per soil moisture (drip ideal).') }}</p>
+            <p><strong>{{ txt('ખાતર:', 'खाद:', 'Fertilizer:') }}</strong> {{ txt('વાવણી સમયે છાણિયું/કમ્પોસ્ટ ખાતર અને વૃદ્ધિ તબક્કે માટી પરીક્ષણ મુજબ NPK આપવું.', 'बुवाई पर गोबर खाद और बढ़वार चरण में मिट्टी जाँच अनुसार NPK दें।', 'Apply compost/FYM at sowing and stage-wise NPK based on soil test.') }}</p>
           </article>
 
           <article class="cd-info-box profit">
@@ -270,8 +276,25 @@ export class CropDirectoryComponent {
   private readonly language = inject(LanguageService);
   private readonly speech = inject(SpeechService);
 
+  readonly initialCropKey = input<string | null>(null);
   readonly backHome = output<void>();
   readonly addCropToJourney = output<CropDirectoryItem>();
+
+  constructor() {
+    effect(() => {
+      const key = this.initialCropKey();
+      if (!key) {
+        this.selectedCrop.set(null);
+        return;
+      }
+      const norm = key.toLowerCase();
+      const found = this.allCrops.find(c =>
+        c.key === norm || c.key.includes(norm) || norm.includes(c.key)
+        || c.nameEn.toLowerCase().includes(norm)
+      );
+      if (found) this.selectedCrop.set(found);
+    });
+  }
 
   protected readonly allCrops = CROP_DIRECTORY_100;
   protected readonly categories = CROP_DIRECTORY_CATEGORIES;
@@ -337,6 +360,9 @@ export class CropDirectoryComponent {
 
   protected openCrop(crop: CropDirectoryItem): void {
     this.selectedCrop.set(crop);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0 });
+    }
   }
 
   protected listenSummary(crop: CropDirectoryItem): void {

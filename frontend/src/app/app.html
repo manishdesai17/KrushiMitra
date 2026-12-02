@@ -62,7 +62,7 @@
     <nav class="primary-nav" [attr.aria-label]="t('nav.groupFarm')">
       @for (item of primaryNavItems(); track item.page) {
         <button class="nav-item" [class.nav-active]="activePage() === item.page"
-          (click)="item.page === 'plants' && plantJourney.selectedPlantId.set(null); setPage(item.page)">
+          (click)="item.page === 'plants' && plantJourney.selectedPlantId.set(null); item.page === 'crop-directory' && selectedDirectoryCropKey.set(null); setPage(item.page)">
           @if (item.icon === 'home') { <svg lucideHouse [size]="18"></svg> }
           @else if (item.icon === 'map') { <svg lucideMap [size]="18"></svg> }
           @else if (item.icon === 'leaf') { <svg lucideLeaf [size]="18"></svg> }
@@ -429,7 +429,7 @@
         <section class="km-explore-crops">
           <div class="km-section-head">
             <h2>{{ t('home.exploreCrops') }}</h2>
-            <button type="button" class="km-link-btn" (click)="openCropGuide(cropGuides[0].id)">{{ t('home.viewAll') }} &gt;</button>
+            <button type="button" class="km-link-btn" (click)="openAllCropDetails()">{{ t('home.viewAll') }} &gt;</button>
           </div>
           <div class="km-crop-photo-strip">
             @for (guide of cropGuides; track guide.id) {
@@ -1876,7 +1876,14 @@
 
       @if (activePage() === 'crop-directory') {
         @defer (when activePage() === 'crop-directory') {
-          <app-crop-directory (backHome)="setPage('dashboard')" (addCropToJourney)="addCropFromDirectory($event)" />
+          <app-crop-directory
+            [initialCropKey]="selectedDirectoryCropKey()"
+            (backHome)="setPage('dashboard')"
+            (addCropToJourney)="addCropFromDirectory($event)" />
+        } @loading {
+          <div class="market-loading" role="status"><span class="loader"></span>{{ t('common.loading') }}</div>
+        } @placeholder {
+          <div class="market-loading" role="status"><span class="loader"></span>{{ t('common.loading') }}</div>
         }
       }
 

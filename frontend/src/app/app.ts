@@ -371,6 +371,7 @@ export class App implements OnInit {
   protected readonly supportFaqs = signal<SupportFaqItem[]>([]);
   protected readonly selectedHomeFarmName = signal('');
   protected readonly selectedGuideCropId = signal('cotton');
+  protected readonly selectedDirectoryCropKey = signal<string | null>(null);
   protected readonly weatherForecast = signal<DailyForecastDay[]>([]);
   protected readonly diseaseScanning = signal(false);
   protected readonly diseaseScanResult = signal('');
@@ -680,6 +681,12 @@ export class App implements OnInit {
   protected setPage(page: Page): void {
     this.activePage.set(page);
     this.mobileNavOpen.set(false);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0 });
+    }
+    if (page === 'crop-directory' && this.selectedDirectoryCropKey() === null) {
+      this.selectedDirectoryCropKey.set(null);
+    }
     if (page === 'farmers') this.loadFarmers();
     if ((page === 'schemes' || page === 'support') && this.govtSchemes().length === 0) {
       import('./core/data/schemes-support.data').then(mod => {
@@ -1071,7 +1078,13 @@ export class App implements OnInit {
 
   protected openCropGuide(guideId: string): void {
     this.selectedGuideCropId.set(guideId);
-    this.setPage('crop-guide');
+    this.selectedDirectoryCropKey.set(guideId);
+    this.setPage('crop-directory');
+  }
+
+  protected openAllCropDetails(): void {
+    this.selectedDirectoryCropKey.set(null);
+    this.setPage('crop-directory');
   }
 
   protected openPlantById(plantId: number): void {
