@@ -74,10 +74,13 @@ import { CropGrowthIllustrationComponent } from './features/crops/crop-growth-il
 import { CropScanReportComponent } from './features/crops/crop-scan-report.component';
 import { MyPlantsComponent } from './features/plants/my-plants.component';
 import { FarmToolsComponent } from './features/tools/farm-tools.component';
+import { TractorBookingComponent } from './features/tractor/tractor-booking.component';
+import { TractorBookingService } from './core/tractor/tractor-booking.service';
 
 type Page = 'dashboard' | 'farms' | 'crops' | 'plants' | 'activities' | 'assistant' | 'farmers'
   | 'weather' | 'market' | 'crop-health' | 'reports' | 'profile' | 'crop-report'
-  | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide' | 'crop-directory' | 'farm-tools';
+  | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide' | 'crop-directory' | 'farm-tools'
+  | 'tractor-booking';
 type AreaUnit = 'એકર' | 'હેક્ટર';
 type ExpenseCategory = 'seed' | 'fertilizer' | 'pesticide' | 'labour' | 'irrigation' | 'equipment' | 'transport' | 'other';
 
@@ -165,6 +168,7 @@ interface ChatMessage {
     FarmerLocationFieldsComponent,
     CropDirectoryComponent,
     FarmToolsComponent,
+    TractorBookingComponent,
     CropGrowthIllustrationComponent,
     CropScanReportComponent,
     MyPlantsComponent,
@@ -217,13 +221,19 @@ export class App implements OnInit {
   private readonly farmerStorage = inject(FarmerDataStorageService);
   private readonly marketPriceService = inject(MarketPriceService);
   protected readonly plantJourney = inject(PlantJourneyService);
+  protected readonly tractorBooking = inject(TractorBookingService);
 
   protected readonly isReady = signal(false);
   protected readonly showWelcomeScreen = signal(false);
   protected readonly welcomeLanguage = signal<LanguageCode>(this.language.language());
   protected readonly languageChoiceSaving = signal(false);
   protected readonly activePage = signal<Page>('dashboard');
-  protected readonly pageTitle = computed(() => this.language.translate(`page.${this.activePage()}`));
+  protected readonly pageTitle = computed(() => {
+    if (this.activePage() === 'tractor-booking') {
+      return this.txt('ટ્રેક્ટર બુકિંગ', 'ट्रैक्टर बुकिंग', 'Book Tractor');
+    }
+    return this.language.translate(`page.${this.activePage()}`);
+  });
   protected readonly today = computed(() => new Intl.DateTimeFormat(this.language.locale(), {
     weekday: 'long', month: 'long', day: 'numeric'
   }).format(new Date()));
@@ -319,6 +329,7 @@ export class App implements OnInit {
     { page: 'market' as Page, label: this.t('nav.market'), icon: 'market', count: null },
     { page: 'weather' as Page, label: this.t('nav.weather'), icon: 'weather', count: null },
     { page: 'assistant' as Page, label: this.t('nav.assistant'), icon: 'chat', count: this.t('nav.assistantBadge') },
+    { page: 'tractor-booking' as Page, label: this.txt('ટ્રેક્ટર બુકિંગ', 'ट्रैक्टर बुकिंग', 'Book Tractor'), icon: 'tractor', count: this.tractorBooking.onlineTractors().length },
     { page: 'farm-tools' as Page, label: this.txt('ખેતી ગણતરી અને સાધનો', 'खेती गणना व उपकरण', 'Farm Tools'), icon: 'tools', count: null },
     { page: 'expenses' as Page, label: this.t('nav.expenses'), icon: 'expenses', count: null },
     { page: 'schemes' as Page, label: this.t('nav.schemes'), icon: 'schemes', count: null }
@@ -358,7 +369,9 @@ export class App implements OnInit {
         };
       });
   });
-  protected readonly profilePakTemplates = CROP_GUIDES;
+  protected readonly profilePakTemplates = signal<{ id: string; key: string; nameGu: string; nameHi: string; nameEn: string; image: string; category: string }[]>(
+    CROP_GUIDES.map(g => ({ id: g.id, key: g.id, nameGu: g.name.gu, nameHi: g.name.hi, nameEn: g.name.en, image: g.image, category: 'other' }))
+  );
   protected readonly profilePakKey = signal(CROP_GUIDES[0].id);
   protected readonly marketStateChoices = [
     'Gujarat', 'Maharashtra', 'Rajasthan', 'Madhya Pradesh', 'Uttar Pradesh',
@@ -627,7 +640,7 @@ export class App implements OnInit {
     void this.language.setLanguage(language);
     if (!this.auth.isAuthenticated()) return;
     this.auth.updateLanguage(language).subscribe({
-      error: () => this.farmerError.set(this.t('profile.languageSaved'))
+      error: () => undefined
     });
   }
 
@@ -702,6 +715,19 @@ export class App implements OnInit {
     }
     if (page === 'crop-directory' && this.selectedDirectoryCropKey() === null) {
       this.selectedDirectoryCropKey.set(null);
+    }
+    if (page === 'profile' && this.profilePakTemplates().length <= 10) {
+      import('./core/data/crop-catalog-100.data').then(mod => {
+        this.profilePakTemplates.set(mod.CROP_DIRECTORY_100.map(c => ({
+          id: c.key,
+          key: c.key,
+          nameGu: c.nameGu,
+          nameHi: c.nameHi,
+          nameEn: c.nameEn,
+          image: c.image,
+          category: c.category
+        })));
+      });
     }
     if (page === 'farmers') this.loadFarmers();
     if ((page === 'schemes' || page === 'support') && this.govtSchemes().length === 0) {
@@ -1171,18 +1197,24 @@ export class App implements OnInit {
   }
 
   protected addPakFromProfile(): void {
-    const guide = this.cropGuides.find(g => g.id === this.profilePakKey()) ?? this.cropGuides[0];
+    const selected = this.profilePakTemplates().find(g => g.id === this.profilePakKey()) ?? this.profilePakTemplates()[0];
     const farmer = this.auth.farmer();
     const firstFarm = this.farms()[0];
     const today = this.plantJourney.todayString();
     const extras = this.profileExtras();
-    const plantName = this.loc(guide.name);
+    const plantName = this.txt(selected.nameGu, selected.nameHi, selected.nameEn);
     const cycleDays = 110;
+    const mappedCat = selected.category === 'cereal' ? 'cereal'
+      : selected.category === 'oilseed' ? 'oilseed'
+        : selected.category === 'vegetable' ? 'vegetable'
+          : selected.category === 'spice' ? 'spice'
+            : selected.category === 'fruit' ? 'fruit'
+              : selected.key === 'cotton' ? 'fiber' : 'other';
     this.plantJourney.savePlant({
-      cropKey: guide.id,
+      cropKey: selected.key,
       name: plantName,
-      photoUrl: guide.image,
-      category: 'other',
+      photoUrl: selected.image,
+      category: mappedCat,
       farmName: firstFarm?.name ?? '',
       landArea: firstFarm?.area || 1,
       areaUnit: firstFarm?.unit ?? 'એકર',
@@ -1202,12 +1234,18 @@ export class App implements OnInit {
         date: today,
         stageLabel: this.txt('વાવણી / શરૂઆત', 'बुवाई / शुरुआत', 'Initial Sowing'),
         note: this.txt('પ્રોફાઇલમાંથી ઉમેરેલ પાક', 'प्रोफ़ाइल से जोड़ी गई फसल', 'Added from Profile'),
-        imageDataUrl: guide.image
+        imageDataUrl: selected.image
       }],
       completedTaskKeys: {},
       calendarEvents: [],
       diseaseHistory: []
     });
+    this.profileSavedMessage.set(this.txt(
+      `✅ "${plantName}" તમારા પાકમાં ઉમેરાઈ ગયો!`,
+      `✅ "${plantName}" आपकी फसल में जुड़ गया!`,
+      `✅ "${plantName}" added to My Pak!`
+    ));
+    setTimeout(() => this.profileSavedMessage.set(''), 3500);
   }
 
   protected removePakFromProfile(id: number): void {
@@ -1217,6 +1255,12 @@ export class App implements OnInit {
   protected startEditProfile(): void {
     const f = this.auth.farmer();
     const extras = this.profileExtras();
+    const irrRaw = (extras.irrigation || '').toLowerCase();
+    const normalizedIrr = irrRaw.includes('drip') || irrRaw.includes('ટપક') || irrRaw.includes('ड्रिप') ? 'ટપક સિંચાઈ'
+      : irrRaw.includes('sprinkler') || irrRaw.includes('ફુવારા') || irrRaw.includes('स्प्रिंकलर') ? 'ફુવારા સિંચાઈ'
+        : irrRaw.includes('canal') || irrRaw.includes('નહેર') || irrRaw.includes('नहर') ? 'નહેર'
+          : irrRaw.includes('rain') || irrRaw.includes('વરસાદ') || irrRaw.includes('वर्षा') ? 'વરસાદ આધારિત'
+            : extras.irrigation || '';
     this.profileDraft = {
       fullName: f?.fullName ?? '',
       village: f?.village ?? '',
@@ -1224,7 +1268,7 @@ export class App implements OnInit {
       district: f?.district ?? '',
       state: f?.state || 'Gujarat',
       soil: extras.soil,
-      irrigation: extras.irrigation,
+      irrigation: normalizedIrr,
       waterAvailability: extras.waterAvailability
     };
     this.profileEditing.set(true);
