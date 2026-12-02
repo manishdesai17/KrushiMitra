@@ -39,6 +39,9 @@ import { LanguageService } from '../../core/i18n/language.service';
         <section class="scan-point">
           <strong>2. {{ txt('છોડની આરોગ્ય તપાસ', 'पौधे की स्वास्थ्य जाँच', 'Health Analysis') }}</strong>
           <p>{{ report().healthCheck }}</p>
+          @if (report().confidenceNote) {
+            <p style="margin-top:6px;font-size:12px;color:#475e4d;">ℹ️ {{ report().confidenceNote }}</p>
+          }
         </section>
 
         <section class="scan-point">

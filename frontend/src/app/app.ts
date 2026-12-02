@@ -293,13 +293,13 @@ export class App implements OnInit {
     { value: 'Groundnut', gu: 'મગફળી', hi: 'मूँगफली', en: 'Groundnut', icon: '🥜', image: '/assets/images/crop-groundnut.jpg' },
     { value: 'Wheat', gu: 'ઘઉં', hi: 'गेहूँ', en: 'Wheat', icon: '🌾', image: '/assets/images/crop-wheat.jpg' },
     { value: 'Paddy(Dhan)(Common)', gu: 'ડાંગર', hi: 'धान', en: 'Paddy (Rice)', icon: '🌾', image: '/assets/images/crop-rice.jpg' },
-    { value: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔', image: '/assets/images/crop-vegetables.jpg' },
-    { value: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅', image: '/assets/images/crop-vegetables.jpg' },
-    { value: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅', image: '/assets/images/crop-vegetables.jpg' },
+    { value: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔', image: '/assets/images/crop-potato.jpg' },
+    { value: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅', image: '/assets/images/crop-onion.jpg' },
+    { value: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅', image: '/assets/images/crop-tomato.jpg' },
     { value: 'Cummin Seed(Jeera)', gu: 'જીરું', hi: 'जीरा', en: 'Cumin (Jeera)', icon: '🌱', image: '/assets/images/crop-cumin.jpg' },
     { value: 'Castor Seed', gu: 'એરંડા', hi: 'अरंडी', en: 'Castor Seed', icon: '🌿', image: '/assets/images/crop-castor.jpg' },
     { value: 'Maize', gu: 'મકાઈ', hi: 'मक्का', en: 'Maize', icon: '🌽', image: '/assets/images/crop-maize.jpg' },
-    { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️', image: '/assets/images/crop-vegetables.jpg' },
+    { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️', image: '/assets/images/crop-chilli.jpg' },
     { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆', image: '/assets/images/crop-vegetables.jpg' },
     { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘', image: '/assets/images/crop-castor.jpg' },
     { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼', image: '/assets/images/crop-cumin.jpg' },
@@ -383,6 +383,15 @@ export class App implements OnInit {
   protected readonly diseaseScanning = signal(false);
   protected readonly diseaseScanResult = signal('');
   protected readonly diseaseScanReport = signal<CropScanReport | null>(null);
+  protected readonly healthPlantPart = signal('પાન');
+  protected readonly healthPlantParts = [
+    { key: 'leaf', gu: 'પાન', hi: 'पत्ती', en: 'Leaf' },
+    { key: 'stem', gu: 'થડ', hi: 'तना', en: 'Stem' },
+    { key: 'root', gu: 'મૂળ', hi: 'जड़', en: 'Root' },
+    { key: 'flower', gu: 'ફૂલ', hi: 'फूल', en: 'Flower' },
+    { key: 'fruit', gu: 'ફળ', hi: 'फल', en: 'Fruit' },
+    { key: 'whole', gu: 'આખો છોડ', hi: 'पूरा पौधा', en: 'Entire Plant' }
+  ] as const;
   protected readonly marketTransportRate = signal(0);
   protected readonly expenses = signal<ExpenseRecord[]>([]);
   protected readonly sales = signal<SaleRecord[]>([]);
@@ -1499,6 +1508,7 @@ export class App implements OnInit {
       const metrics = this.imagePreview() ? await inspectImageDataUrl(this.imagePreview()!) : null;
       const report = buildStructuredPlantScanReport({
         cropName,
+        plantPart: this.healthPlantPart(),
         knownStageName,
         knownAgeDays,
         symptoms: symptomsText,

@@ -5,6 +5,7 @@ import {
   LucideArrowUpRight,
   LucideBell,
   LucideCheck,
+  LucideDownload,
   LucidePause,
   LucidePencil,
   LucidePlay,
@@ -67,6 +68,7 @@ export interface ExistingFarmOption {
     LucideArrowUpRight,
     LucideBell,
     LucideCheck,
+    LucideDownload,
     LucidePause,
     LucidePencil,
     LucidePlay,
@@ -832,6 +834,29 @@ export class MyPlantsComponent {
 
   protected togglePref(key: keyof PlantNotificationPrefs, value: boolean): void {
     this.plantService.updatePrefs({ ...this.plantService.notificationPrefs(), [key]: value });
+  }
+
+  protected downloadJourneyPdf(plant: PlantRecord): void {
+    if (typeof window === 'undefined') return;
+    const origin = window.location.origin;
+    const photoSrc = plant.photoUrl.startsWith('data:') || plant.photoUrl.startsWith('http') ? plant.photoUrl : `${origin}${plant.photoUrl}`;
+    const stagesHtml = this.selectedPlantStages().map(s =>
+      `<li><strong>${s.order}. ${this.loc(s.title)}</strong> (${this.txt('દિવસ', 'दिन', 'Day')} ${s.startDay}–${s.endDay}): ${this.loc(s.description)}</li>`
+    ).join('');
+    const win = window.open('', '_blank');
+    if (!win) { window.print(); return; }
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${plant.name} - Krushi Mitra</title>
+      <style>body{font-family:Arial,sans-serif;padding:20px;max-width:820px;margin:auto;color:#14281b;line-height:1.5}
+      h1{color:#14532d;margin:0} .hero{display:flex;gap:14px;align-items:center;background:#f4faf5;padding:14px;border-radius:12px}
+      .hero img{width:120px;height:100px;object-fit:cover;border-radius:10px} ul{padding-left:18px;display:grid;gap:6px}</style></head><body>
+      <div class="hero"><img src="${photoSrc}" alt="${plant.name}"><div><h1>${plant.name}</h1>
+      <p>${plant.farmName || '—'} · ${plant.village || plant.district || plant.state}</p>
+      <p><strong>${this.txt('વાવણી:', 'बुवाई:', 'Sown:')}</strong> ${plant.sowingDate} | <strong>${this.txt('લણણી:', 'कटाई:', 'Harvest:')}</strong> ${plant.expectedHarvestDate}</p></div></div>
+      <h2>${this.txt('10 તબક્કાની પાક યાત્રા', '10 चरणों की फसल यात्रा', '10-Stage Crop Journey')}</h2>
+      <ul>${stagesHtml}</ul>
+      <p style="font-size:12px;color:#546958">Krushi Mitra · Kisan Helpline: 1800-180-1551</p>
+      <script>window.onload=function(){setTimeout(function(){window.print();},400);};</script></body></html>`);
+    win.document.close();
   }
 
   private emptyPlantDraft() {

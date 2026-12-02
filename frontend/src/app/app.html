@@ -1129,6 +1129,15 @@
           </div>
 
           <div class="km-crop-chips" style="margin-top:8px;">
+            @for (part of healthPlantParts; track part.key) {
+              <button type="button" class="km-crop-chip" [class.active]="healthPlantPart() === txt(part.gu, part.hi, part.en)"
+                (click)="healthPlantPart.set(txt(part.gu, part.hi, part.en))">
+                <strong>{{ txt(part.gu, part.hi, part.en) }}</strong>
+              </button>
+            }
+          </div>
+
+          <div class="km-crop-chips" style="margin-top:8px;">
             @for (guide of cropGuides.slice(0, 8); track guide.id) {
               <button type="button" class="km-crop-chip" [class.active]="healthCrop() === loc(guide.name)"
                 (click)="healthCrop.set(loc(guide.name))">

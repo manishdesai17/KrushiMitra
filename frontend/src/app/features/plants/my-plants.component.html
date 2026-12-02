@@ -7,6 +7,9 @@
       {{ txt('મારી પાક યાત્રા પર પાછા જાઓ', 'मेरी फसल यात्रा पर वापस जाएँ', 'Back to My Crop Journey') }}
     </button>
     <div class="plant-top-right">
+      <button type="button" class="button button-outline" (click)="downloadJourneyPdf(plant)">
+        <svg lucideDownload [size]="15"></svg> {{ txt('PDF', 'PDF', 'PDF') }}
+      </button>
       <button type="button" class="button button-outline" (click)="openAddPlant(plant)">
         <svg lucidePencil [size]="15"></svg> {{ txt('સુધારો', 'संपादित करें', 'Edit') }}
       </button>

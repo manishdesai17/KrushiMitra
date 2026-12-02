@@ -22,11 +22,13 @@ export interface CropScanReport {
   stepByStepActions: string[];
   dailyMonitoring: string[];
   advisorNote: string;
+  confidenceNote?: string;
   spokenSummary: string;
 }
 
 export interface BuildScanReportInput {
   cropName: string;
+  plantPart?: string;
   knownStageName?: string;
   knownAgeDays?: number;
   symptoms: string;
@@ -121,7 +123,7 @@ export function computeMetricsFromRgba(
 }
 
 export function buildStructuredPlantScanReport(input: BuildScanReportInput): CropScanReport {
-  const { cropName, knownStageName, knownAgeDays, symptoms, metrics, backendAiNote, lang } = input;
+  const { cropName, plantPart, knownStageName, knownAgeDays, symptoms, metrics, backendAiNote, lang } = input;
   const trimmedSymptoms = symptoms.trim();
   const hasYellowOrSpotSymptoms = /yellow|spot|curl|wilt|pest|insect|rot|fung|blight|પીળા|ટપક|દાગ|ઇયળ|જીવાત|કોકડ|સડો|સુકારો|पीला|धब्बा|कीट|सड़न/i.test(trimmedSymptoms);
   const gu = lang === 'gu';
@@ -134,11 +136,14 @@ export function buildStructuredPlantScanReport(input: BuildScanReportInput): Cro
     ? (gu ? `${knownStageName}${agePart}` : hi ? `${knownStageName}${agePart}` : `${knownStageName}${agePart}`)
     : (gu ? 'ફોટા પરથી ચોક્કસ ઉંમર/તબક્કો અંદાજિત છે; ચોકસાઈ માટે મારી પાક યાત્રામાં વાવણી તારીખ ઉમેરો.' : hi ? 'फोटो से सटीक दिन अनुमानित हैं; सटीकता के लिए फसल यात्रा में बुवाई तिथि जोड़ें।' : 'Exact growth day depends on sowing date; add this crop in My Crop Journey for exact stage tracking.');
 
+  const partPart = plantPart
+    ? (gu ? ` · ભાગ: ${plantPart}` : hi ? ` · भाग: ${plantPart}` : ` · Part: ${plantPart}`)
+    : '';
   const cropAndStage = gu
-    ? `પાક: ${cropName}. તબક્કો: ${stagePart}`
+    ? `પાક: ${cropName}${partPart}. તબક્કો: ${stagePart}`
     : hi
-      ? `फसल: ${cropName}। चरण: ${stagePart}`
-      : `Crop: ${cropName}. Stage: ${stagePart}`;
+      ? `फसल: ${cropName}${partPart}। चरण: ${stagePart}`
+      : `Crop: ${cropName}${partPart}. Stage: ${stagePart}`;
 
   const noFoliageInFrame = metrics
     ? (metrics.greenRatio < 0.06 && metrics.yellowRatio < 0.12 && !trimmedSymptoms)
@@ -278,6 +283,11 @@ export function buildStructuredPlantScanReport(input: BuildScanReportInput): Cro
         'Next 3–5 days: Watch new shoot color and flower retention; upload another check photo.'
       ],
       advisorNote: backendAiNote || '',
+      confidenceNote: gu
+        ? 'વિશ્વાસ સ્તર: મધ્યમ (ફોટાના રંગ વિશ્લેષણ મુજબ). અન્ય શક્યતાઓ: પ્રારંભિક જીવાત કે જમીનના ભેજની અસર હોઈ શકે — ચોકસાઈ માટે પાનની નીચેનો નજીકનો ફોટો પણ તપાસો.'
+        : hi
+          ? 'विश्वास स्तर: मध्यम (फोटो रंग विश्लेषण अनुसार)। अन्य संभावनाएँ: शुरुआती कीट या नमी का असर हो सकता है।'
+          : 'Confidence: Moderate (visual color scan). Alternatives: early hidden pests or soil moisture stress — inspect leaf undersides.',
       spokenSummary: gu
         ? `${statusLabel}. ${cropAndStage}. ${healthySummary} આવતીકાલે સવારે પાનની નીચે તપાસ ચાલુ રાખવી.`
         : `${statusLabel}. ${cropAndStage}. ${healthySummary}`
