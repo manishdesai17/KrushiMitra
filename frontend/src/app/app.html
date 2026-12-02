@@ -72,6 +72,7 @@
           @else if (item.icon === 'health') { <svg lucideShieldCheck [size]="18"></svg> }
           @else if (item.icon === 'market') { <svg lucideActivity [size]="18"></svg> }
           @else if (item.icon === 'expenses') { <svg lucideNotebookPen [size]="18"></svg> }
+          @else if (item.icon === 'tools') { <svg lucideWheat [size]="18"></svg> }
           @else { <svg lucideArrowUpRight [size]="18"></svg> }
           <span>{{ item.label }}</span>
           @if (item.count !== null) {
@@ -263,6 +264,9 @@
               <small>{{ auth.farmer()?.village || auth.farmer()?.district || t('weather.localForecast') }}</small>
               <strong>{{ weather() ? (weather()!.temperature + '°C · ' + weatherCondition()) : t('weather.title') }}</strong>
               <span>{{ weather() ? (t('weather.humidity') + ' ' + weather()!.humidity + '% · ' + t('weather.wind') + ' ' + weather()!.windSpeed + ' km/h') : txt('સીધું હવામાન જોવા માટે અહીં ક્લિક કરો', 'सीधे मौसम देखने के लिए क्लिक करें', 'Tap to view live weather directly') }}</span>
+              @if (spraySignal(); as sp) {
+                <span class="km-spray-chip" [class.ok]="sp.ok" [class.warn]="!sp.ok">{{ sp.label }}</span>
+              }
             </div>
             <span class="km-weather-sun" aria-hidden="true">{{ weather() ? '⛅' : '☀️' }}</span>
           </button>
@@ -418,11 +422,19 @@
 
         <!-- Simple Button to Open Crop Details Directory -->
         <section class="km-all100-banner">
-          <button type="button" class="button button-primary km-all100-btn" (click)="setPage('crop-directory')">
+          <button type="button" class="button button-primary km-all100-btn" (click)="openAllCropDetails()">
             <svg lucideSprout [size]="18"></svg>
             <span>{{ txt('🌾 પાકની સંપૂર્ણ માહિતી જુઓ (વાવણી, કાપણી, નફો અને રોગ)', '🌾 फसल की पूरी जानकारी देखें (बुवाई, कटाई, लाभ व रोग)', '🌾 View Full Crop Details (Sowing, Harvest, Profit & Pests)') }}</span>
             <svg lucideArrowRight [size]="18"></svg>
           </button>
+          <div class="km-seasonal-strip">
+            <small>📅 {{ txt('આ મહિને વાવવા જેવા પાક:', 'इस महीने बुवाई के लिए फसलें:', 'Best Crops This Season:') }}</small>
+            <div class="km-seasonal-chips">
+              @for (sc of seasonalRecommendedCrops(); track sc.key) {
+                <button type="button" class="km-season-chip" (click)="openCropGuide(sc.key)">{{ txt(sc.gu, sc.hi, sc.en) }}</button>
+              }
+            </div>
+          </div>
         </section>
 
         <!-- Explore Crop Details (Circular Real Crop Photos) -->
@@ -980,6 +992,9 @@
               </div>
               <div class="best-mandi-price">
                 <strong>₹{{ convertMarketPrice(best.modalPrice ?? best.reportedPrice) }} <small>/ {{ marketUnitLabel() }}</small></strong>
+                @if (marketGoodPriceBonus(); as bonus) {
+                  <span class="good-price-pill">🔥 {{ txt('આજે ભાવ સારો છે (+₹' + bonus + '/qtl)', 'आज अच्छा भाव है (+₹' + bonus + '/qtl)', 'Good Price Today (+₹' + bonus + '/qtl)') }}</span>
+                }
                 @if (marketTransportRate() > 0 && estimatedNetPrice(best) !== null) {
                   <small>{{ t('market.estimatedNet') }}: ₹{{ estimatedNetPrice(best) }} ({{ t('market.estimatedNote') }})</small>
                 }
@@ -1160,6 +1175,11 @@
               (listen)="speakText($event)"
               (askMore)="continueScanInChat()" />
           }
+          <div style="margin-top:10px;">
+            <button type="button" class="button button-outline" (click)="shareOnWhatsApp(report.statusLabel + '\n' + report.cropAndStage + '\n' + report.causeAndSolution)">
+              📤 {{ txt('WhatsApp પર રિપોર્ટ મોકલો', 'WhatsApp पर रिपोर्ट भेजें', 'Share Report on WhatsApp') }}
+            </button>
+          </div>
         }
       </section>
       }
@@ -1725,6 +1745,9 @@
             <p class="eyebrow">{{ t('nav.expenses') }}</p>
             <h1>{{ t('page.expenses') }}</h1>
           </div>
+          <button type="button" class="button button-outline" (click)="shareOnWhatsApp(txt('કૃષિ મિત્ર હિસાબ — કુલ ખર્ચ: ₹' + totalExpenses() + ', કુલ આવક: ₹' + totalIncome() + ', ચોખ્ખો નફો: ₹' + netProfit(), 'कृषि मित्र हिसाब — खर्च: ₹' + totalExpenses() + ', आय: ₹' + totalIncome() + ', लाभ: ₹' + netProfit(), 'Krushi Mitra Summary — Expense: ₹' + totalExpenses() + ', Income: ₹' + totalIncome() + ', Profit: ₹' + netProfit()))">
+            📤 {{ txt('WhatsApp શેર કરો', 'WhatsApp शेयर करें', 'Share on WhatsApp') }}
+          </button>
         </section>
 
         <section class="report-cards expense-summary-grid">
@@ -1814,6 +1837,18 @@
             <p class="welcome-subtitle">{{ t('scheme.verifiedNote') }}</p>
           </div>
         </section>
+
+        <section class="section-panel doc-checklist-card">
+          <h2>📄 {{ txt('સરકારી યોજના માટે જરૂરી કાગળો (Checklist)', 'सरकारी योजना के लिए ज़रूरी दस्तावेज़', 'Kisan Document Checklist') }}</h2>
+          <div class="doc-checklist-grid">
+            @for (doc of schemeDocChecklist(); track doc.id) {
+              <label class="doc-check-item" [class.done]="doc.done">
+                <input type="checkbox" [checked]="doc.done" (change)="toggleSchemeDoc(doc.id)" />
+                <span>{{ txt(doc.gu, doc.hi, doc.en) }}</span>
+              </label>
+            }
+          </div>
+        </section>
         <section class="schemes-list">
           @for (scheme of govtSchemes(); track scheme.id) {
             <article class="section-panel scheme-card">
@@ -1872,6 +1907,16 @@
           <button type="button" class="button button-primary" [disabled]="!supportFeedbackText().trim()" (click)="submitSupportFeedback()">{{ t('support.feedbackSubmit') }}</button>
           @if (supportFeedbackSaved()) {<div class="notice-success"><svg lucideCheck [size]="16"></svg>{{ t('support.feedbackSaved') }}</div>}
         </section>
+      }
+
+      @if (activePage() === 'farm-tools') {
+        @defer (when activePage() === 'farm-tools') {
+          <app-farm-tools (backHome)="setPage('dashboard')" />
+        } @loading {
+          <div class="market-loading" role="status"><span class="loader"></span>{{ t('common.loading') }}</div>
+        } @placeholder {
+          <div class="market-loading" role="status"><span class="loader"></span>{{ t('common.loading') }}</div>
+        }
       }
 
       @if (activePage() === 'crop-directory') {

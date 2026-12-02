@@ -73,10 +73,11 @@ import { CropDirectoryComponent } from './features/crops/crop-directory.componen
 import { CropGrowthIllustrationComponent } from './features/crops/crop-growth-illustration.component';
 import { CropScanReportComponent } from './features/crops/crop-scan-report.component';
 import { MyPlantsComponent } from './features/plants/my-plants.component';
+import { FarmToolsComponent } from './features/tools/farm-tools.component';
 
 type Page = 'dashboard' | 'farms' | 'crops' | 'plants' | 'activities' | 'assistant' | 'farmers'
   | 'weather' | 'market' | 'crop-health' | 'reports' | 'profile' | 'crop-report'
-  | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide' | 'crop-directory';
+  | 'guidance' | 'expenses' | 'schemes' | 'support' | 'crop-guide' | 'crop-directory' | 'farm-tools';
 type AreaUnit = 'એકર' | 'હેક્ટર';
 type ExpenseCategory = 'seed' | 'fertilizer' | 'pesticide' | 'labour' | 'irrigation' | 'equipment' | 'transport' | 'other';
 
@@ -163,6 +164,7 @@ interface ChatMessage {
     AuthScreenComponent,
     FarmerLocationFieldsComponent,
     CropDirectoryComponent,
+    FarmToolsComponent,
     CropGrowthIllustrationComponent,
     CropScanReportComponent,
     MyPlantsComponent,
@@ -311,19 +313,24 @@ export class App implements OnInit {
   protected readonly marketFiltersOpen = signal(false);
   protected readonly primaryNavItems = computed(() => [
     { page: 'dashboard' as Page, label: this.t('nav.dashboard'), icon: 'home', count: null as string | number | null },
-    { page: 'farms' as Page, label: this.t('nav.farms'), icon: 'map', count: this.farms().length },
     { page: 'plants' as Page, label: this.t('nav.plants'), icon: 'leaf', count: this.plantJourney.plants().length },
     { page: 'crop-directory' as Page, label: this.txt('પાકની સંપૂર્ણ માહિતી', 'फसल की पूरी जानकारी', 'Crop Details'), icon: 'sprout', count: null },
-    { page: 'assistant' as Page, label: this.t('nav.assistant'), icon: 'chat', count: this.t('nav.assistantBadge') },
-    { page: 'weather' as Page, label: this.t('nav.weather'), icon: 'weather', count: null },
     { page: 'crop-health' as Page, label: this.t('nav.cropHealth'), icon: 'health', count: null },
     { page: 'market' as Page, label: this.t('nav.market'), icon: 'market', count: null },
+    { page: 'weather' as Page, label: this.t('nav.weather'), icon: 'weather', count: null },
+    { page: 'assistant' as Page, label: this.t('nav.assistant'), icon: 'chat', count: this.t('nav.assistantBadge') },
+    { page: 'farm-tools' as Page, label: this.txt('ખેતી ગણતરી અને સાધનો', 'खेती गणना व उपकरण', 'Farm Tools'), icon: 'tools', count: null },
     { page: 'expenses' as Page, label: this.t('nav.expenses'), icon: 'expenses', count: null },
     { page: 'schemes' as Page, label: this.t('nav.schemes'), icon: 'schemes', count: null }
   ]);
   protected readonly managementNavItems = computed(() => [
-    { page: 'support' as Page, label: this.t('nav.support'), icon: 'chat' },
     { page: 'profile' as Page, label: this.t('nav.profile'), icon: 'users' }
+  ]);
+  protected readonly schemeDocChecklist = signal<{ id: string; gu: string; hi: string; en: string; done: boolean }[]>([
+    { id: '7_12', gu: '૭/૧૨ અને ૮-અ ઉતારો', hi: '7/12 और 8-A खतौनी', en: '7/12 & 8-A Land Record', done: false },
+    { id: 'aadhaar', gu: 'આધાર કાર્ડ (મોબાઈલ લિંક)', hi: 'आधार कार्ड (मोबाइल लिंक)', en: 'Aadhaar Card (Mobile Linked)', done: false },
+    { id: 'bank', gu: 'બેંક પાસબુક (IFSC સાથે)', hi: 'बैंक पासबुक (IFSC सहित)', en: 'Bank Passbook (with IFSC)', done: false },
+    { id: 'photo', gu: 'પાસપોર્ટ સાઈઝ ફોટો (2)', hi: 'पासपोर्ट साइज फोटो (2)', en: 'Passport Photos (2)', done: false }
   ]);
   protected readonly marketStockBoard = computed(() => {
     const live = this.marketBoardPrices();
@@ -1320,6 +1327,66 @@ export class App implements OnInit {
     this.supportFeedbackText.set('');
     this.supportFeedbackSaved.set(true);
     setTimeout(() => this.supportFeedbackSaved.set(false), 4000);
+  }
+
+  protected spraySignal(): { ok: boolean; label: string } | null {
+    const w = this.weather();
+    if (!w) return null;
+    const rain = this.weatherForecast()[0]?.rainProbability ?? 0;
+    const ok = w.windSpeed < 15 && rain < 35;
+    return {
+      ok,
+      label: ok
+        ? this.txt('🟢 છંટકાવ માટે સારો સમય', '🟢 छिड़काव के लिए सही समय', '🟢 Good Time to Spray')
+        : this.txt('🔴 પવન/વરસાદ છે — છંટકાવ ટાળો', '🔴 हवा/बारिश है — छिड़काव टालें', '🔴 Avoid Spraying (Wind/Rain)')
+    };
+  }
+
+  protected seasonalRecommendedCrops(): { key: string; gu: string; hi: string; en: string }[] {
+    const m = new Date().getMonth() + 1;
+    if (m >= 6 && m <= 9) {
+      return [
+        { key: 'cotton', gu: '🌿 કપાસ', hi: '🌿 कपास', en: '🌿 Cotton' },
+        { key: 'groundnut', gu: '🥜 મગફળી', hi: '🥜 मूँगफली', en: '🥜 Groundnut' },
+        { key: 'paddy', gu: '🌾 ડાંગર', hi: '🌾 धान', en: '🌾 Paddy' },
+        { key: 'pigeon_pea', gu: '🫘 તુવેર', hi: '🫘 अरहर', en: '🫘 Pigeon Pea' }
+      ];
+    }
+    if (m >= 10 || m <= 2) {
+      return [
+        { key: 'wheat', gu: '🌾 ઘઉં', hi: '🌾 गेहूँ', en: '🌾 Wheat' },
+        { key: 'cumin', gu: '🌱 જીરું', hi: '🌱 जीरा', en: '🌱 Cumin' },
+        { key: 'chickpea', gu: '🫘 ચણા', hi: '🫘 चना', en: '🫘 Chickpea' },
+        { key: 'onion', gu: '🧅 ડુંગળી', hi: '🧅 प्याज', en: '🧅 Onion' }
+      ];
+    }
+    return [
+      { key: 'pearl_millet', gu: '🌾 બાજરી', hi: '🌾 बाजरा', en: '🌾 Bajra' },
+      { key: 'green_gram', gu: '🫘 મગ', hi: '🫘 मूँग', en: '🫘 Moong' },
+      { key: 'sesame', gu: '🌱 તલ', hi: '🌱 तिल', en: '🌱 Sesame' },
+      { key: 'watermelon', gu: '🍉 તરબૂચ', hi: '🍉 तरबूज', en: '🍉 Watermelon' }
+    ];
+  }
+
+  protected marketGoodPriceBonus(): number | null {
+    const list = this.marketPrices();
+    if (list.length < 2) return null;
+    const best = list[0].modalPrice ?? list[0].reportedPrice;
+    if (!best) return null;
+    const nums = list.map(p => p.modalPrice ?? p.reportedPrice).filter((n): n is number => n !== null);
+    if (nums.length < 2) return null;
+    const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+    const diff = Math.round(best - avg);
+    return diff > 50 ? diff : null;
+  }
+
+  protected toggleSchemeDoc(id: string): void {
+    this.schemeDocChecklist.update(list => list.map(d => d.id === id ? { ...d, done: !d.done } : d));
+  }
+
+  protected shareOnWhatsApp(text: string): void {
+    if (typeof window === 'undefined') return;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }
 
   protected weatherCodeLabel(code: number): string {

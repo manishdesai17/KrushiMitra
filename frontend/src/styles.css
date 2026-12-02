@@ -3606,3 +3606,17 @@ textarea:focus-visible {
 .mandi-main-price strong { font-size: 20px; color: #15803d; line-height: 1.15; }
 .mandi-main-price span { font-size: 11px; color: #166534; font-weight: 600; }
 .mandi-range-pills { display: grid; gap: 4px; font-size: 12px; color: #36503d; text-align: right; }
+
+.km-spray-chip { display: inline-block; margin-top: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; width: fit-content; }
+.km-spray-chip.ok { background: #dcfce7; color: #15803d; }
+.km-spray-chip.warn { background: #fee2e2; color: #b91c1c; }
+.km-seasonal-strip { display: grid; gap: 6px; padding: 10px 14px; background: #fff; border: 1px solid #d9e7dc; border-radius: 14px; margin-top: 8px; }
+.km-seasonal-strip small { font-size: 12px; font-weight: 700; color: #14532d; }
+.km-seasonal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.km-season-chip { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #cde0d1; background: #f4faf5; color: #143620; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.good-price-pill { display: inline-block; margin-top: 4px; padding: 3px 9px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11.5px; font-weight: 700; }
+.doc-checklist-card { display: grid; gap: 10px; margin-bottom: 14px; }
+.doc-checklist-card h2 { margin: 0; font-size: 16px; color: #14532d; }
+.doc-checklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.doc-check-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #f8fcf9; border: 1px solid #dce9df; border-radius: 12px; font-size: 13px; font-weight: 650; color: #143620; cursor: pointer; }
+.doc-check-item.done { background: #ecfdf5; border-color: #86efac; text-decoration: line-through; color: #15803d; }

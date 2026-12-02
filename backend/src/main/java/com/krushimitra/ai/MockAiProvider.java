@@ -12,7 +12,10 @@ public class MockAiProvider implements AiProvider {
         String normalizedQuestion = question.toLowerCase(Locale.ROOT);
         String answer;
 
-        if (containsAny(normalizedQuestion, "price", "mandi", "market", "ભાવ", "મંડી", "कीमत", "भाव")) {
+        if (containsAny(normalizedQuestion, "hello", "namaste", "kem cho", "હેલો", "નમસ્તે", "કેમ છો", "नमस्ते", "हेलो")
+                || normalizedQuestion.equals("hi") || normalizedQuestion.equals("hey")) {
+            answer = greetingAnswer(language);
+        } else if (containsAny(normalizedQuestion, "price", "mandi", "market", "ભાવ", "મંડી", "कीमत", "भाव")) {
             answer = marketAnswer(language);
         } else if (containsAny(normalizedQuestion, "pesticide", "fertilizer", "chemical", "urea", "dap", "npk", "દવા", "ખાતર", "જંતુનાશક", "યુરિયા", "दवा", "खाद", "कीटनाशक", "यूरिया")) {
             answer = inputSafetyAnswer(language);
@@ -38,6 +41,14 @@ public class MockAiProvider implements AiProvider {
             if (question.contains(term)) return true;
         }
         return false;
+    }
+
+    private String greetingAnswer(String language) {
+        return switch (language) {
+            case "hi" -> "नमस्ते किसान मित्र! मैं आपका कृषि मित्र AI हूँ। आप मुझसे फसल की बुवाई, खाद, सिंचाई, रोग-कीट, मौसम या मंडी भाव से जुड़ा कोई भी सवाल पूछ सकते हैं।";
+            case "en" -> "Namaste Farmer Friend! I am your Krushi Mitra AI. Ask me anything about sowing, irrigation, fertilizers, pests, weather, or mandi prices.";
+            default -> "નમસ્તે ખેડૂત મિત્ર! હું તમારો કૃષિ મિત્ર AI છું. તમે મને પાકની વાવણી, ખાતર, પિયત, રોગ-જીવાત, હવામાન કે બજાર ભાવ વિશે કોઈપણ પ્રશ્ન પૂછી શકો છો.";
+        };
     }
 
     private String marketAnswer(String language) {
