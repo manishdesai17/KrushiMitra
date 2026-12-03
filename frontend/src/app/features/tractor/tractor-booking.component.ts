@@ -527,18 +527,67 @@ interface FarmSummary {
               </form>
             </section>
 
-            <!-- Right: Driver Live Requests & Job Control -->
+            <!-- Right: Driver Live Navigation Map, Requests & Job Control -->
             <section class="tb-panel-card">
-              <h3 class="tb-subhead">🔔 {{ txt('આવતી બુકિંગ રિક્વેસ્ટ (ડ્રાઇવર કન્સોલ)', 'आने वाली बुकिंग रिक्वेस्ट (ड्राइवर कंसोल)', 'Incoming Booking Requests (Driver Console)') }}</h3>
+              <h3 class="tb-subhead">📍 {{ txt('ડ્રાઇવર લાઇવ ટ્રેકિંગ અને આવતી રિક્વેસ્ટ', 'ड्राइवर लाइव ट्रैकिंग व आने वाली रिक्वेस्ट', 'Driver Live Tracking & Incoming Requests') }}</h3>
 
               @if (tractorService.activeBooking(); as active) {
                 @if (active.status !== 'searching') {
+                  <!-- Driver-Side Synchronized Live Navigation Map -->
+                  <div class="tb-map-topbar" style="margin-bottom:0.5rem;">
+                    <span class="tb-map-pill">
+                      <svg lucideNavigation [size]="14"></svg>
+                      @if (active.status === 'accepted') {
+                        {{ txt('ખેતર તરફ રસ્તો:', 'खेत की ओर रास्ता:', 'Route to Farm:') }} {{ active.etaMinutes }} {{ txt('મિનિટ', 'मिनट', 'min') }} • {{ active.distanceKm }} km
+                      } @else if (active.status === 'arrived') {
+                        {{ txt('તમે ખેતર પર પહોંચી ગયા છો — PIN લો', 'आप खेत पर पहुँच गए — PIN दर्ज करें', 'Arrived at Farm — Enter PIN') }}
+                      } @else {
+                        {{ txt('કામ ચાલુ છે', 'काम जारी है', 'Work in Progress') }}
+                      }
+                    </span>
+                    <a class="tb-call-btn" style="width:34px;height:34px;" [href]="'tel:' + active.farmerPhone" [attr.aria-label]="txt('ખેડૂતને ફોન કરો', 'किसान को कॉल करें', 'Call Farmer')">
+                      <svg lucidePhone [size]="15"></svg>
+                    </a>
+                  </div>
+
+                  <div class="tb-map-canvas" style="height:220px;margin-bottom:0.85rem;" role="img" [attr.aria-label]="txt('ડ્રાઇવર લાઇવ મેપ', 'ड्राइवर लाइव मैप', 'Driver Live Map')">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="tb-map-svg">
+                      <rect x="0" y="0" width="100" height="100" fill="#e8f5e9" />
+                      <rect x="4" y="6" width="38" height="36" rx="3" fill="#dcedc8" stroke="#c5e1a5" stroke-width="0.6" />
+                      <rect x="58" y="6" width="38" height="34" rx="3" fill="#d7ccc8" fill-opacity="0.35" stroke="#c5e1a5" stroke-width="0.6" />
+                      <rect x="4" y="58" width="36" height="36" rx="3" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="0.6" />
+                      <rect x="60" y="58" width="36" height="36" rx="3" fill="#dcedc8" stroke="#c5e1a5" stroke-width="0.6" />
+                      <path d="M0 52 L100 52" stroke="#ffffff" stroke-width="4.5" />
+                      <path d="M50 0 L50 100" stroke="#ffffff" stroke-width="4" />
+                      @if (active.status === 'accepted' || active.status === 'arrived') {
+                        <line
+                          [attr.x1]="active.driverX"
+                          [attr.y1]="active.driverY"
+                          [attr.x2]="active.pickupX"
+                          [attr.y2]="active.pickupY"
+                          stroke="#16a34a"
+                          stroke-width="1.8"
+                          stroke-dasharray="2.4 1.6"
+                        />
+                      }
+                    </svg>
+                    <div class="tb-pin tb-pin-pickup" [style.left.%]="active.pickupX" [style.top.%]="active.pickupY">
+                      <span class="tb-pulse-ring"></span>
+                      <span class="tb-pin-dot">📍</span>
+                      <span class="tb-pin-label">{{ active.farmName }}</span>
+                    </div>
+                    <div class="tb-pin tb-pin-driver" [style.left.%]="active.driverX" [style.top.%]="active.driverY">
+                      <span class="tb-driver-badge">🚜 {{ active.etaMinutes > 0 ? active.etaMinutes + 'm' : '✓' }}</span>
+                      <span class="tb-pin-label tb-pin-label-dark">{{ txt('તમે (ડ્રાઇવર)', 'आप (ड्राइवर)', 'You (Driver)') }}</span>
+                    </div>
+                  </div>
+
                   <div class="tb-captain-job">
                     <div class="tb-status-header">
-                      <strong>{{ txt('ચાલુ જોબ:', 'चालू जॉब:', 'Active Job:') }} {{ active.farmerName }}</strong>
+                      <strong>{{ txt('ખેડૂત:', 'किसान:', 'Farmer:') }} {{ active.farmerName }}</strong>
                       <strong class="tb-fare-pill">₹{{ active.estimatedFare }}</strong>
                     </div>
-                    <p>{{ active.farmName }}, {{ active.village }} • {{ implementLabel(active.implement) }} ({{ active.hours }} hrs)</p>
+                    <p>{{ active.farmName }}, {{ active.village }} • {{ implementLabel(active.implement) }} ({{ active.hours }} hrs • {{ active.acres }} acre)</p>
 
                     @if (active.status === 'accepted') {
                       <button type="button" class="button button-primary tb-full-btn" (click)="tractorService.markArrived(active.id)">

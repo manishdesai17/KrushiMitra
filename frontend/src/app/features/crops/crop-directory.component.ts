@@ -85,7 +85,7 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
             </article>
             <article class="cd-stage-tile problem">
               <span class="cd-stage-tag prob">4. {{ txt('રોગ, ઈયળ અને કીટાણુ', 'रोग, इल्ली और कीट', 'Pests, Eyal & Kitanu') }}</span>
-              <img [src]="crop.image" [alt]="cropTitle(crop)" class="cd-problem-thumb" />
+              <img [src]="crop.pestImage" [alt]="cropTitle(crop)" class="cd-problem-thumb" />
               <p><strong>🐛 {{ loc(crop.pestsEyalKitanu) }}</strong></p>
             </article>
           </div>
@@ -106,8 +106,9 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
           </article>
 
           <article class="cd-info-box">
-            <h3>🌱 {{ txt('વાવણી કેવી રીતે કરવી', 'बुवाई कैसे करें', 'How to Sow') }}</h3>
+            <h3>🌱 {{ txt('વાવણી, બિયારણ દર અને અંતર', 'बुवाई, बीज दर और दूरी', 'Sowing, Seed Rate & Spacing') }}</h3>
             <p>{{ loc(crop.sowingMethod) }}</p>
+            <p><strong>{{ txt('બિયારણ દર અને અંતર:', 'बीज दर व दूरी:', 'Seed Rate & Spacing:') }}</strong> {{ loc(crop.seedRateSpacing) }}</p>
           </article>
 
           <article class="cd-info-box">
@@ -122,37 +123,38 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
 
           <article class="cd-info-box">
             <h3>💧 {{ txt('પાણી, ખાતર, આબોહવા અને સંગ્રહ', 'सिंचाई, खाद, जलवायु व भंडारण', 'Water, Fertilizer, Climate & Storage') }}</h3>
-            <p><strong>{{ txt('તાપમાન / વરસાદ:', 'तापमान / वर्षा:', 'Climate:') }}</strong> {{ txt('20°C–35°C તાપમાન અને 500–900 mm સારા નિતારવાળો વરસાદ/પિયત.', '20°C–35°C तापमान और 500–900 mm जल निकासी वाली सिंचाई।', '20°C–35°C temperature and 500–900 mm well-drained moisture.') }}</p>
-            <p><strong>{{ txt('પિયત અને ખાતર:', 'सिंचाई व खाद:', 'Irrigation & Fertilizer:') }}</strong> {{ txt('વાવણી સમયે છાણિયું ખાતર + જમીન ભેજ મુજબ 7–12 દિવસે પિયત અને માટી પરીક્ષણ મુજબ NPK.', 'बुवाई पर गोबर खाद + नमी अनुसार 7–12 दिन में सिंचाई व मिट्टी जाँच अनुसार NPK।', 'Compost at sowing + 7–12 day irrigation per soil moisture & soil-test NPK.') }}</p>
-            <p><strong>{{ txt('સંગ્રહ (Storage):', 'भंडारण (Storage):', 'Storage:') }}</strong> {{ txt('10–12% ભેજ સુધી સુકવીને સૂકા, હવાઉજાસવાળા ગોદામમાં સ્વચ્છ કોથળામાં સંગ્રહ કરો.', '10–12% नमी तक सुखाकर सूखे, हवादार गोदाम में साफ़ बोरियों में रखें।', 'Dry to 10–12% moisture and store in clean bags in a dry ventilated store.') }}</p>
+            <p><strong>{{ txt('આબોહવા અને પિયત:', 'जलवायु व सिंचाई:', 'Climate & Water:') }}</strong> {{ loc(crop.climateWater) }}</p>
+            <p><strong>{{ txt('ખાતર માત્રા:', 'खाद की मात्रा:', 'Fertilizer Dose:') }}</strong> {{ loc(crop.fertilizerDose) }}</p>
+            <p><strong>{{ txt('સંગ્રહ (Storage):', 'भंडारण (Storage):', 'Storage:') }}</strong> {{ loc(crop.storageMethod) }}</p>
           </article>
 
           <article class="cd-info-box profit">
-            <h3>💰 {{ txt('ખર્ચ, ઉત્પાદન, વેચાણ ભાવ અને નફો', 'लागत, उत्पादन, बिक्री भाव और लाभ', 'Cost, Yield, Sell Price & Profit') }}</h3>
-            <p><strong>{{ txt('અંદાજિત ખર્ચ:', 'अनुमानित लागत:', 'Est. Cost:') }}</strong> {{ txt('₹15,000 – ₹32,000 / એકર (બિયારણ, ખાતર, મજૂરી)', '₹15,000 – ₹32,000 / एकड़ (बीज, खाद, मजदूरी)', '₹15,000 – ₹32,000 / Acre (seed, fertilizer, labour)') }}</p>
+            <h3>💰 {{ txt('ખર્ચ, ઉત્પાદન, વેચાણ ભાવ, નફો અને સહાય', 'लागत, उत्पादन, भाव, लाभ व योजना', 'Cost, Yield, Price, Profit & Schemes') }}</h3>
+            <p><strong>{{ txt('અંદાજિત ખર્ચ:', 'अनुमानित लागत:', 'Est. Cost:') }}</strong> {{ loc(crop.cultivationCost) }}</p>
             <p><strong>{{ txt('ઉત્પાદન:', 'उत्पादन:', 'Production:') }}</strong> {{ loc(crop.production) }}</p>
             <p><strong>{{ txt('વેચાણ ભાવ:', 'बिक्री भाव:', 'Sell Price:') }}</strong> {{ loc(crop.marketPrice) }}</p>
             <p><strong>{{ txt('નફો:', 'लाभ:', 'Profit:') }}</strong> {{ loc(crop.profitEstimate) }}</p>
+            <p><strong>{{ txt('સરકારી સહાય:', 'सरकारी योजना:', 'Govt Support:') }}</strong> {{ loc(crop.govtScheme) }}</p>
           </article>
 
-          <!-- 3 Real Problem Reference Cards (Disease, Insects/Pests, Weeds) -->
+          <!-- 3 Crop-Specific Problem Reference Cards (Disease, Insects/Pests, Weeds) -->
           <article class="cd-info-box warn span-two">
             <h3>🛡️ {{ txt('રોગ, જીવાત (ઈયળ) અને નીંદણ — ફોટા સાથે સંપૂર્ણ ઉકેલ', 'रोग, कीट (इल्ली) और खरपतवार — फोटो सहित समाधान', 'Diseases, Pests & Weeds — Reference Photos & Safe Control') }}</h3>
             <div class="cd-problems-grid">
               <div class="cd-prob-card">
-                <img src="/assets/images/problem-leaf-disease.jpg" alt="Crop Disease" />
+                <img [src]="crop.diseaseImage" [alt]="cropTitle(crop) + ' Disease'" />
                 <strong>🍂 {{ txt('રોગ (Disease)', 'रोग (Disease)', 'Diseases') }}</strong>
                 <p>{{ loc(crop.diseases) }}</p>
                 <small>{{ txt('નિવારણ: રોગપ્રતિકારક જાત, બીજ માવજત અને વધુ ભેજ/પાણી ભરાવો ટાળવો. ગંભીર લક્ષણમાં કૃષિ અધિકારીની સલાહ લો.', 'रोकथाम: रोगरोधी किस्म, बीज उपचार और जलभराव से बचाव। गंभीर लक्षण पर कृषि अधिकारी से मिलें।', 'Prevention: resistant seed, seed treatment & drainage. Consult an agri officer for severe infection.') }}</small>
               </div>
               <div class="cd-prob-card">
-                <img src="/assets/images/problem-insect-pest.jpg" alt="Crop Pests" />
+                <img [src]="crop.pestImage" [alt]="cropTitle(crop) + ' Pests'" />
                 <strong>🐛 {{ txt('જીવાત અને ઈયળ (Insects/Pests)', 'कीट व इल्ली (Pests)', 'Insects & Pests') }}</strong>
                 <p>{{ loc(crop.pestsEyalKitanu) }}</p>
                 <small>{{ txt('નિયંત્રણ અને રાહ સમય: ફેરોમોન/પીળા ટ્રેપ, લીમડાનું તેલ અને લેબલ મુજબ માન્ય દવા (લણણી પહેલા 7–14 દિવસ રાહ જુઓ).', 'नियंत्रण व प्रतीक्षा अवधि: फेरोमोन/पीले ट्रैप, नीम तेल व मान्य दवा (कटाई से 7–14 दिन पहले बंद करें)।', 'Control & waiting period: pheromone/yellow traps, neem oil & label-approved spray (7–14 days pre-harvest).') }}</small>
               </div>
               <div class="cd-prob-card">
-                <img src="/assets/images/problem-weed.jpg" alt="Crop Weeds" />
+                <img [src]="crop.weedImage" [alt]="cropTitle(crop) + ' Weeds'" />
                 <strong>🌿 {{ txt('નીંદણ, પોષણ ઊણપ અને હવામાન નુકસાન', 'खरपतवार, पोषण कमी व मौसम क्षति', 'Weeds, Nutrient & Weather Stress') }}</strong>
                 <p>{{ loc(crop.solution) }}</p>
                 <small>{{ txt('વાવણી પછી 20 અને 40 દિવસે હાથથી નીંદણ દૂર કરો; પીળાશ/મૂળ સડો દેખાય તો પાણી નિકાલ સુધારો.', 'बुवाई के 20 व 40 दिन बाद निराई करें; पीलापन या जड़ सड़न में जल निकासी सुधारें।', 'Weed at 20 & 40 DAS; improve field drainage if yellowing or root stress appears.') }}</small>
@@ -482,16 +484,16 @@ export class CropDirectoryComponent implements OnInit {
       <div class="grid">
         <div class="box"><strong>${this.txt('વાવણી સમય', 'बुवाई समय', 'Sowing Time')}:</strong><br>${this.loc(crop.sowingTime)}</div>
         <div class="box"><strong>${this.txt('જમીન અને ખેતર', 'मिट्टी व खेत', 'Soil & Farm')}:</strong><br>${this.loc(crop.soilFarm)}</div>
-        <div class="box"><strong>${this.txt('વાવણી પદ્ધતિ', 'बुवाई विधि', 'Sowing Method')}:</strong><br>${this.loc(crop.sowingMethod)}</div>
-        <div class="box"><strong>${this.txt('કાપણી / લણણી', 'कटाई विधि', 'Harvest Method')}:</strong><br>${this.loc(crop.harvestCutMethod)}</div>
-        <div class="box"><strong>${this.txt('ઉત્પાદન અને ભાવ', 'उत्पादन व भाव', 'Yield & Price')}:</strong><br>${this.loc(crop.production)}<br>${this.loc(crop.marketPrice)}<br>${this.loc(crop.profitEstimate)}</div>
-        <div class="box"><strong>${this.txt('ઉપયોગ અને ફાયદા', 'उपयोग व लाभ', 'Uses & Benefits')}:</strong><br>${this.loc(crop.usesBenefits)}</div>
+        <div class="box"><strong>${this.txt('વાવણી અને બિયારણ દર', 'बुवाई व बीज दर', 'Sowing & Seed Rate')}:</strong><br>${this.loc(crop.sowingMethod)}<br>${this.loc(crop.seedRateSpacing)}</div>
+        <div class="box"><strong>${this.txt('પાણી અને ખાતર માત્રા', 'सिंचाई व खाद मात्रा', 'Water & Fertilizer')}:</strong><br>${this.loc(crop.climateWater)}<br>${this.loc(crop.fertilizerDose)}</div>
+        <div class="box"><strong>${this.txt('કાપણી અને સંગ્રહ', 'कटाई व भंडारण', 'Harvest & Storage')}:</strong><br>${this.loc(crop.harvestCutMethod)}<br>${this.loc(crop.storageMethod)}</div>
+        <div class="box"><strong>${this.txt('ખર્ચ, ઉત્પાદન અને નફો', 'लागत, उत्पादन व लाभ', 'Cost, Yield & Profit')}:</strong><br>${this.loc(crop.cultivationCost)}<br>${this.loc(crop.production)} · ${this.loc(crop.marketPrice)}<br>${this.loc(crop.profitEstimate)}<br><small>${this.loc(crop.govtScheme)}</small></div>
       </div>
       <h2>${this.txt('રોગ, જીવાત (ઈયળ) અને નીંદણ', 'रोग, कीट और खरपतवार', 'Diseases, Pests & Weeds')}</h2>
       <div class="probs">
-        <div class="box"><img src="${origin}/assets/images/problem-leaf-disease.jpg" alt="Disease"><strong>${this.txt('રોગ', 'रोग', 'Disease')}</strong><p>${this.loc(crop.diseases)}</p></div>
-        <div class="box"><img src="${origin}/assets/images/problem-insect-pest.jpg" alt="Pest"><strong>${this.txt('જીવાત / ઈયળ', 'कीट / इल्ली', 'Pests')}</strong><p>${this.loc(crop.pestsEyalKitanu)}</p></div>
-        <div class="box"><img src="${origin}/assets/images/problem-weed.jpg" alt="Weed"><strong>${this.txt('ઉકેલ અને નીંદણ', 'समाधान व खरपतवार', 'Solution & Weeds')}</strong><p>${this.loc(crop.solution)}</p></div>
+        <div class="box"><img src="${origin}${crop.diseaseImage}" alt="Disease"><strong>${this.txt('રોગ', 'रोग', 'Disease')}</strong><p>${this.loc(crop.diseases)}</p></div>
+        <div class="box"><img src="${origin}${crop.pestImage}" alt="Pest"><strong>${this.txt('જીવાત / ઈયળ', 'कीट / इल्ली', 'Pests')}</strong><p>${this.loc(crop.pestsEyalKitanu)}</p></div>
+        <div class="box"><img src="${origin}${crop.weedImage}" alt="Weed"><strong>${this.txt('ઉકેલ અને નીંદણ', 'समाधान व खरपतवार', 'Solution & Weeds')}</strong><p>${this.loc(crop.solution)}</p></div>
       </div>
       <p style="margin-top:16px;font-size:12px;color:#546958">Krushi Mitra — ICAR / SAU Farmer Guidance · Helpline: 1800-180-1551</p>
       <script>window.onload=function(){setTimeout(function(){window.print();},400);};</script>
