@@ -201,34 +201,30 @@
           </div>
         </section>
 
-        <!-- Clean 4-Card Farmer Quick Bar + Voice Action -->
-        <section class="km-quick-hub" style="display:grid;gap:0.75rem;margin-top:0.85rem;">
-          <button type="button" (click)="startVoiceAssistant()" [attr.aria-label]="t('assistant.mic')"
-            style="display:flex;align-items:center;justify-content:space-between;gap:0.85rem;padding:0.85rem 1.1rem;border-radius:18px;border:1.5px solid #86efac;background:linear-gradient(135deg,#15803d,#166534);color:#ffffff;cursor:pointer;text-align:left;box-shadow:0 8px 20px rgba(21,128,61,0.22);">
-            <span style="display:flex;align-items:center;gap:0.75rem;">
-              <span style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.2);display:grid;place-items:center;flex-shrink:0;"><svg lucideMic [size]="22"></svg></span>
-              <span>
-                <strong style="display:block;font-size:1rem;">{{ t('home.voiceOrbTitle') }}</strong>
-                <small style="opacity:0.9;font-size:0.82rem;">{{ t('home.voiceOrbHint') }}</small>
-              </span>
-            </span>
-            <span style="background:#facc15;color:#422006;font-weight:800;font-size:0.78rem;padding:0.3rem 0.65rem;border-radius:999px;white-space:nowrap;">🎙️ {{ txt('બોલો', 'बोलें', 'Speak') }}</span>
+        <!-- Centered Voice Orb + 4 Quick Action Cards -->
+        <section class="km-voice-spotlight">
+          <button type="button" class="km-voice-orb" (click)="startVoiceAssistant()"
+            [attr.aria-label]="t('assistant.mic')">
+            <span class="km-voice-orb-ring"></span>
+            <span class="km-voice-orb-core"><svg lucideMic [size]="32"></svg></span>
           </button>
+          <strong>{{ t('home.voiceOrbTitle') }}</strong>
+          <small>{{ t('home.voiceOrbHint') }}</small>
 
-          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.6rem;">
-            <button type="button" class="km-trio-card snap" (click)="setPage('crop-health')" style="padding:0.75rem 0.45rem;border-radius:16px;">
+          <div class="km-trio-actions km-quad">
+            <button type="button" class="km-trio-card snap" (click)="setPage('crop-health')">
               <span class="km-trio-icon">📸</span>
               <span class="km-trio-pill">{{ t('home.snapCard') }}</span>
             </button>
-            <button type="button" class="km-trio-card market" (click)="setPage('market')" style="padding:0.75rem 0.45rem;border-radius:16px;">
+            <button type="button" class="km-trio-card market" (click)="setPage('market')">
               <span class="km-trio-icon">💰</span>
               <span class="km-trio-pill">{{ t('home.marketCard') }}</span>
             </button>
-            <button type="button" class="km-trio-card" (click)="setPage('tractor-booking')" style="padding:0.75rem 0.45rem;border-radius:16px;background:#f0fdf4;border:1px solid #86efac;">
+            <button type="button" class="km-trio-card" (click)="setPage('tractor-booking')" style="background:#f0fdf4;border:1px solid #86efac;">
               <span class="km-trio-icon">🚜</span>
-              <span class="km-trio-pill">{{ txt('ટ્રેક્ટર બુક', 'ट्रैक्टर बुक', 'Tractor') }}</span>
+              <span class="km-trio-pill" style="background:#15803d;color:#ffffff;">{{ txt('ટ્રેક્ટર બુક', 'ट्रैक्टर बुक', 'Tractor') }}</span>
             </button>
-            <button type="button" class="km-trio-card chat" (click)="openAllCropDetails()" style="padding:0.75rem 0.45rem;border-radius:16px;">
+            <button type="button" class="km-trio-card chat" (click)="openAllCropDetails()">
               <span class="km-trio-icon">📖</span>
               <span class="km-trio-pill">{{ txt('પાક માહિતી', 'फसल माहिती', 'Pak Guide') }}</span>
             </button>
@@ -494,44 +490,7 @@
           </button>
         </section>
 
-        <!-- Simple Button to Open Crop Details Directory -->
-        <section class="km-all100-banner">
-          <button type="button" class="button button-primary km-all100-btn" (click)="openAllCropDetails()">
-            <svg lucideSprout [size]="18"></svg>
-            <span>{{ txt('🌾 પાકની સંપૂર્ણ માહિતી જુઓ (વાવણી, કાપણી, નફો અને રોગ)', '🌾 फसल की पूरी जानकारी देखें
-              (बुवाई, कटाई, लाभ व रोग)', '🌾 View Full Crop Details (Sowing, Harvest, Profit & Pests)') }}</span>
-            <svg lucideArrowRight [size]="18"></svg>
-          </button>
-          <div class="km-seasonal-strip">
-            <small>📅 {{ txt('આ મહિને વાવવા જેવા પાક:', 'इस महीने बुवाई के लिए फसलें:', 'Best Crops This Season:')
-              }}</small>
-            <div class="km-seasonal-chips">
-              @for (sc of seasonalRecommendedCrops(); track sc.key) {
-              <button type="button" class="km-season-chip" (click)="openCropGuide(sc.key)">{{ txt(sc.gu, sc.hi, sc.en)
-                }}</button>
-              }
-            </div>
-          </div>
-        </section>
-
-        <!-- Explore Crop Details (Circular Real Crop Photos) -->
-        <section class="km-explore-crops">
-          <div class="km-section-head">
-            <h2>{{ t('home.exploreCrops') }}</h2>
-            <button type="button" class="km-link-btn" (click)="openAllCropDetails()">{{ t('home.viewAll') }}
-              &gt;</button>
-          </div>
-          <div class="km-crop-photo-strip">
-            @for (guide of cropGuides; track guide.id) {
-            <button type="button" class="km-crop-photo-item" (click)="openCropGuide(guide.id)">
-              <span class="km-crop-circle"><img [src]="guide.image" [alt]="loc(guide.name)" /></span>
-              <strong>{{ loc(guide.name) }}</strong>
-            </button>
-            }
-          </div>
-        </section>
-
-        <!-- Today's Daily Crop Care Notifications (Sinchai, Fertilizer, Dava, Cutting) -->
+        <!-- Today's Specific Crop Care Notification -->
         <section class="km-daily-alerts" [attr.aria-label]="t('crop.dailyAlertsTitle')">
           <div class="km-section-head">
             <div>
@@ -552,7 +511,7 @@
           </div>
           } @else {
           <div class="km-alert-list">
-            @for (item of homeFilteredCareNotifications(); track item.crop.id) {
+            @for (item of homeFilteredCareNotifications().slice(0, 2); track item.crop.id) {
             <article class="km-alert-card" [class.done]="item.doneToday">
               <div class="km-alert-top">
                 <span class="km-alert-badge-icon" aria-hidden="true">
@@ -583,149 +542,6 @@
             }
           </div>
           }
-        </section>
-
-        <!-- Live Market Price Widget on Home Page -->
-        <section class="km-market-section" [attr.aria-label]="t('home.marketTitle')">
-          <div class="km-section-head">
-            <div>
-              <h2>{{ t('home.marketTitle') }}</h2>
-              <small>{{ auth.farmer()?.district || auth.farmer()?.state || 'Gujarat' }}</small>
-            </div>
-            <button type="button" class="km-link-btn" (click)="setPage('market')">
-              {{ t('home.viewAll') }} <svg lucideArrowRight [size]="14"></svg>
-            </button>
-          </div>
-
-          <div class="km-crop-chips" role="tablist" [attr.aria-label]="t('home.marketTapCrop')">
-            @for (crop of homeMarketCrops; track crop.key) {
-            <button type="button" class="km-crop-chip" [class.active]="homeMarketCrop() === crop.key"
-              (click)="selectHomeMarketCrop(crop.key)">
-              <span>{{ crop.icon }}</span>
-              <strong>{{ marketCropLabel(crop) }}</strong>
-            </button>
-            }
-          </div>
-
-          @if (homeMarketLoading()) {
-          <div class="km-market-state">
-            <span class="loader"></span>
-            <span>{{ t('home.marketLoading') }}</span>
-          </div>
-          } @else if (homeMarketPrices().length > 0) {
-          <div class="km-market-cards">
-            @for (price of homeMarketPrices(); track $index) {
-            <article class="km-price-card" (click)="setPage('market')">
-              <div class="km-price-left">
-                <strong>{{ price.market }}</strong>
-                <span>{{ price.district || price.state }} · {{ price.variety || price.commodity }}</span>
-                <small>{{ price.arrivalDate }}</small>
-              </div>
-              <div class="km-price-right">
-                @if (price.modalPrice !== null || price.reportedPrice !== null) {
-                <strong class="km-price-tag">₹{{ price.modalPrice ?? price.reportedPrice }}</strong>
-                <small>{{ t('home.marketPerQuintal') }}</small>
-                }
-                @if (price.minPrice !== null || price.maxPrice !== null) {
-                <span class="km-price-range">₹{{ price.minPrice ?? '—' }} – ₹{{ price.maxPrice ?? '—' }}</span>
-                }
-              </div>
-            </article>
-            }
-          </div>
-          } @else {
-          <div class="km-market-empty">
-            <p>{{ homeMarketError() || t('market.noPrices') }}</p>
-            <div class="km-market-empty-actions">
-              <button type="button" class="button button-outline" (click)="loadHomeMarketPrices()">{{ t('common.retry')
-                }}</button>
-              <button type="button" class="button button-primary" (click)="setPage('market')">{{
-                t('home.marketOpenFull') }}</button>
-            </div>
-          </div>
-          }
-        </section>
-
-        <!-- Recent Queries Box (Matching Image 1) -->
-        <section class="km-recent-queries">
-          <div class="km-recent-head">
-            <h2><svg lucideCalendarDays [size]="16"></svg> {{ t('home.recentTitle') }}</h2>
-            <button type="button" (click)="setPage('assistant')">{{ t('home.viewAll') }} &gt;</button>
-          </div>
-          <div class="km-query-pills">
-            @if (conversations().length > 0) {
-            @for (conversation of conversations().slice(0, 3); track conversation.conversationId) {
-            <button type="button" class="km-query-pill" (click)="openConversation(conversation); setPage('assistant')">
-              <span class="km-pill-icon"><svg lucideMessageCircleMore [size]="14"></svg></span>
-              <span>{{ conversation.title }}</span>
-            </button>
-            }
-            } @else {
-            <button type="button" class="km-query-pill" (click)="askAssistantDirectly(t('home.queryWeather'))">
-              <span class="km-pill-icon"><svg lucideMessageCircleMore [size]="14"></svg></span>
-              <span>{{ t('home.queryWeather') }}</span>
-            </button>
-            <button type="button" class="km-query-pill" (click)="askAssistantDirectly(t('home.queryCottonPest'))">
-              <span class="km-pill-icon"><svg lucideMessageCircleMore [size]="14"></svg></span>
-              <span>{{ t('home.queryCottonPest') }}</span>
-            </button>
-            <button type="button" class="km-query-pill" (click)="askAssistantDirectly(t('home.queryFertilizer'))">
-              <span class="km-pill-icon"><svg lucideMessageCircleMore [size]="14"></svg></span>
-              <span>{{ t('home.queryFertilizer') }}</span>
-            </button>
-            }
-          </div>
-        </section>
-
-        <!-- Crop Journey & Live Weather Row (if crops/weather exist) -->
-        @if (dashboardCrop(); as crop) {
-        <section class="crop-journey-panel">
-          <div class="panel-heading">
-            <div>
-              <p class="eyebrow">{{ t('crop.timelineTitle') }}</p>
-              <h2>{{ t('crop.todayCare') }}</h2>
-            </div>
-            @if (crops().length > 1) {
-            <div class="journey-controls">
-              <button type="button" [attr.aria-label]="t('crop.previous')" (click)="moveCropCarousel(-1)"><svg
-                  lucideArrowLeft [size]="17"></svg></button>
-              <span>{{ cropCarouselIndex() % crops().length + 1 }} / {{ crops().length }}</span>
-              <button type="button" [attr.aria-label]="t('crop.next')" (click)="moveCropCarousel(1)"><svg
-                  lucideArrowRight [size]="17"></svg></button>
-            </div>
-            }
-          </div>
-          <div class="journey-content">
-            @defer (when crops().length > 0) {
-            <app-crop-growth-illustration [cropName]="crop.name" [day]="currentCropDay(crop)"
-              [totalDays]="cycleDays(crop)" [stage]="cropStage(crop)"
-              [altText]="crop.name + ' — ' + cropStageLabel(crop)" [dayLabel]="t('crop.day')" />
-            }
-            <div class="journey-details">
-              <div class="journey-crop-heading"><span>{{ crop.farmName }}</span><strong>{{ crop.name }} <small>{{
-                    crop.variety }}</small></strong></div>
-              <div class="journey-day"><strong>{{ currentCropDay(crop) || '—' }}</strong><span>{{ t('crop.of') }} {{
-                  cycleDays(crop) }} {{ t('crop.day').toLocaleLowerCase() }}</span></div>
-              <div class="journey-progress"><span [style.width.%]="cropProgress(crop)"></span></div>
-              <div class="journey-stage"><span>{{ cropStageLabel(crop) }}</span><small>{{ cycleDays(crop) -
-                  currentCropDay(crop) }} {{ t('crop.daysRemaining') }}</small></div>
-              <p class="journey-tip">{{ cropTip(crop) }}</p>
-              <button class="text-action" type="button" (click)="openCropTimeline(crop)">{{ t('crop.openTimeline') }}
-                <svg lucideArrowUpRight [size]="15"></svg></button>
-            </div>
-          </div>
-        </section>
-        }
-
-        <!-- Bottom Smart Farming Promo Banner (Matching Image 1) -->
-        <section class="km-promo-banner" (click)="setPage('assistant')">
-          <div class="km-promo-copy">
-            <strong>{{ t('home.promoBannerText') }}</strong>
-          </div>
-          <button type="button" class="km-promo-btn" (click)="$event.stopPropagation(); setPage('assistant')">
-            <span>{{ t('home.promoBannerBtn') }}</span>
-            <svg lucideArrowRight [size]="15"></svg>
-          </button>
         </section>
       </section>
       }

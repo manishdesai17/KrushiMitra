@@ -113,7 +113,7 @@ describe('App', () => {
 
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.km-price-card')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.km-voice-spotlight')).not.toBeNull();
     http.verify();
   });
 });
