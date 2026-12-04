@@ -229,6 +229,21 @@ export class MyPlantsComponent {
     return Math.min(100, Math.round((this.selectedPlantAge() / total) * 100));
   });
 
+  protected plantRealPhoto(plant: PlantRecord): string {
+    if (plant.photoUrl && plant.photoUrl.startsWith('data:')) {
+      return plant.photoUrl;
+    }
+    const keyNorm = (plant.cropKey || '').toLowerCase();
+    const nameNorm = (plant.name || '').toLowerCase();
+    const match = this.all100Crops.find(c =>
+      c.key.toLowerCase() === keyNorm ||
+      c.nameEn.toLowerCase() === nameNorm ||
+      c.nameGu === plant.name ||
+      c.nameHi === plant.name
+    );
+    return match?.image || plant.photoUrl || '/assets/images/crop-wheat.jpg';
+  }
+
   protected readonly selectedPlantTasks = computed(() => {
     const plant = this.plantService.selectedPlant();
     if (!plant) return [];

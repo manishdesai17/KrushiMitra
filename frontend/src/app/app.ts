@@ -310,10 +310,10 @@ export class App implements OnInit {
     { value: 'Castor Seed', gu: 'એરંડા', hi: 'अरंडी', en: 'Castor Seed', icon: '🌿', image: '/assets/images/crop-castor.jpg' },
     { value: 'Maize', gu: 'મકાઈ', hi: 'मक्का', en: 'Maize', icon: '🌽', image: '/assets/images/crop-maize.jpg' },
     { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️', image: '/assets/images/crop-chilli.jpg' },
-    { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆', image: '/assets/images/crop-vegetables.jpg' },
-    { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘', image: '/assets/images/crop-castor.jpg' },
-    { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼', image: '/assets/images/crop-cumin.jpg' },
-    { value: 'Garlic', gu: 'લસણ', hi: 'लहसुन', en: 'Garlic', icon: '🧄', image: '/assets/images/crop-vegetables.jpg' }
+    { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆', image: '/assets/images/crop-brinjal.jpg' },
+    { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘', image: '/assets/images/crop-soybean.jpg' },
+    { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼', image: '/assets/images/crop-mustard.jpg' },
+    { value: 'Garlic', gu: 'લસણ', hi: 'लहसुन', en: 'Garlic', icon: '🧄', image: '/assets/images/crop-garlic.jpg' }
   ] as const;
   protected readonly marketBoardPrices = signal<MarketPrice[]>([]);
   protected readonly marketBoardLoading = signal(false);
@@ -330,8 +330,6 @@ export class App implements OnInit {
     { page: 'weather' as Page, label: this.t('nav.weather'), icon: 'weather', count: null },
     { page: 'assistant' as Page, label: this.t('nav.assistant'), icon: 'chat', count: this.t('nav.assistantBadge') },
     { page: 'tractor-booking' as Page, label: this.txt('ટ્રેક્ટર બુકિંગ', 'ट्रैक्टर बुकिंग', 'Book Tractor'), icon: 'tractor', count: this.tractorBooking.onlineTractors().length },
-    { page: 'farm-tools' as Page, label: this.txt('ખેતી ગણતરી અને સાધનો', 'खेती गणना व उपकरण', 'Farm Tools'), icon: 'tools', count: null },
-    { page: 'expenses' as Page, label: this.t('nav.expenses'), icon: 'expenses', count: null },
     { page: 'schemes' as Page, label: this.t('nav.schemes'), icon: 'schemes', count: null }
   ]);
   protected readonly managementNavItems = computed(() => [
@@ -356,10 +354,12 @@ export class App implements OnInit {
         });
         const best = matches[0] ?? null;
         const modal = best ? (best.modalPrice ?? best.reportedPrice) : null;
+        const perKg = modal !== null ? Number((modal / 100).toFixed(1)) : null;
         return {
           crop,
           best,
           modal,
+          perKg,
           min: best?.minPrice ?? null,
           max: best?.maxPrice ?? null,
           market: best?.market ?? '',

@@ -29,7 +29,7 @@
   <!-- Crop Header -->
   <header class="plant-hero-header">
     <div class="plant-hero-photo">
-      <img [src]="plant.photoUrl" [alt]="plant.name" />
+      <img [src]="plantRealPhoto(plant)" [alt]="plant.name" />
       <span class="plant-age-pill">{{ txt('ઉંમર', 'आयु', 'Age') }}: {{ selectedPlantAge() }} {{ txt('દિવસ', 'दिन',
         'Days') }}</span>
     </div>
@@ -146,7 +146,7 @@
               [stage]="currStage.visualStage"
               [altText]="plant.name"
               [dayLabel]="txt('દિવસ', 'दिन', 'Day')" />
-            <img [src]="plant.photoUrl" [alt]="plant.name" class="condition-real-photo" />
+            <img [src]="plantRealPhoto(plant)" [alt]="plant.name" class="condition-real-photo" />
           </div>
           <p class="condition-cue">✅ {{ loc(currStage.description) }}</p>
         </article>
@@ -178,6 +178,35 @@
           </div>
         </article>
       </div>
+
+      <!-- Clear "What To Do Right Now" Action Card + 10-Stage Stepper -->
+      @if (selectedStageDetail(); as detail) {
+        <article class="stage-instruction-sheet" style="margin-top:0.85rem;border:1.5px solid #86efac;background:#f4fdf6;border-radius:18px;padding:1rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+            <strong style="font-size:1.02rem;color:#14532d;">👨‍🌾 {{ txt('અત્યારે ખેડૂતે શું કરવું? (સ્ટેપ-બાય-સ્ટેપ માર્ગદર્શન)', 'अभी किसान को क्या करना है? (स्टेप-बाय-स्टेप मार्गदर्शन)', 'What To Do Now (Step-by-Step Action)') }}</strong>
+            <button type="button" class="button button-outline" (click)="activeTab.set('journey')">
+              {{ txt('બધા 10 તબક્કા વિગતે જુઓ →', 'सभी 10 चरण विस्तार से देखें →', 'View All 10 Stages →') }}
+            </button>
+          </div>
+          <div class="stage-detail-grid">
+            <div><strong>✅ {{ txt('મુખ્ય કામ:', 'मुख्य कार्य:', 'Action Needed:') }}</strong><p>{{ detail.whatFarmerNeedsToDo }}</p></div>
+            <div><strong>💧 {{ txt('પાણી (પિયત):', 'सिंचाई:', 'Water:') }}</strong><p>{{ detail.waterRequirements }}</p></div>
+            <div><strong>🌱 {{ txt('ખાતર / પોષણ:', 'खाद / पोषण:', 'Fertilizer:') }}</strong><p>{{ detail.nutrientGuidance }}</p></div>
+            <div><strong>⚠️ {{ txt('આ ભૂલ ન કરશો:', 'यह गलती न करें:', 'Precautions:') }}</strong><p>{{ detail.precautions }}</p></div>
+          </div>
+          <div style="display:flex;gap:0.45rem;overflow-x:auto;padding-top:0.75rem;margin-top:0.75rem;border-top:1px dashed #bbf7d0;">
+            @for (st of selectedPlantStages(); track st.id) {
+              <button type="button"
+                      (click)="openStageDetail(st.id)"
+                      style="flex:0 0 auto;padding:0.4rem 0.7rem;border-radius:999px;border:1px solid #86efac;cursor:pointer;font-size:0.78rem;font-weight:700;"
+                      [style.background]="st.status === 'current' ? '#15803d' : st.status === 'completed' ? '#dcfce7' : '#ffffff'"
+                      [style.color]="st.status === 'current' ? '#ffffff' : '#14532d'">
+                {{ st.status === 'completed' ? '✓' : st.order + '.' }} {{ loc(st.title) }}
+              </button>
+            }
+          </div>
+        </article>
+      }
     }
 
     <div class="overview-summary-grid">
@@ -947,7 +976,7 @@
     @for (plant of filteredPlants(); track plant.id) {
     <article class="plant-card" (click)="openPlantDashboard(plant)">
       <div class="plant-card-photo">
-        <img [src]="plant.photoUrl" [alt]="plant.name" />
+        <img [src]="plantRealPhoto(plant)" [alt]="plant.name" />
         <span class="age-chip">{{ txt('દિવસ', 'दिन', 'Day') }} {{ computeAge(plant) }}</span>
         <span class="health-dot" [class]="plant.healthStatus"></span>
       </div>
