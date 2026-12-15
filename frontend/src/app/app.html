@@ -403,40 +403,6 @@
             <strong>{{ t('home.tileMarket') }}</strong>
           </button>
 
-          <button type="button" class="km-tile" (click)="setPage('expenses')">
-            <span class="km-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48">
-                <rect x="10" y="11" width="28" height="26" rx="5" fill="#dcfce7" stroke="#15803d" stroke-width="2.5" />
-                <text x="24" y="29" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d">₹</text>
-              </svg>
-            </span>
-            <strong>{{ t('nav.expenses') }}</strong>
-          </button>
-
-          <button type="button" class="km-tile" (click)="setPage('farm-tools')">
-            <span class="km-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48">
-                <path d="M16 14h16l-2 4 3 16a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3l3-16z" fill="#eab308" />
-                <rect x="18" y="11" width="12" height="4" rx="1.5" fill="#ca8a04" />
-                <path d="M24 30c4-2 6-5 6-8-4 0-6 3-6 8Z" fill="#16a34a" />
-                <path d="M24 30c-4-2-6-5-6-8 4 0 6 3 6 8Z" fill="#4ade80" />
-              </svg>
-            </span>
-            <strong>{{ t('home.tileFertilizer') }}</strong>
-          </button>
-
-          <button type="button" class="km-tile" (click)="setPage('schemes')">
-            <span class="km-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48">
-                <rect x="11" y="10" width="20" height="26" rx="3" fill="#38bdf8" />
-                <path d="M16 17h10M16 22h7M16 27h6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
-                <circle cx="31" cy="29" r="7" fill="#facc15" /><text x="31" y="33" text-anchor="middle" font-size="10"
-                  font-weight="700" fill="#854d0e">₹</text>
-              </svg>
-            </span>
-            <strong>{{ t('home.tileSchemes') }}</strong>
-          </button>
-
           <button type="button" class="km-tile" (click)="setPage('support')">
             <span class="km-tile-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48">
@@ -462,31 +428,24 @@
                 <circle cx="35" cy="34" r="2" fill="#facc15" />
               </svg>
             </span>
-            <strong>{{ txt('ટ્રેક્ટર બુક', 'ट्रैक्टर बुक', 'Book Tractor') }}</strong>
+            <strong>{{ txt('ટ્રેક્ટર અને સાધનો', 'ट्रैक्टर व उपकरण', 'Tractor & Equipment Rental') }}</strong>
           </button>
         </section>
 
-        <!-- Rapido-style Tractor Booking Dashboard Card -->
+        <!-- Tractor & Equipment Rental Dashboard Card -->
         <section class="km-tractor-dash-card"
           style="margin-top:0.85rem;padding:1rem;border-radius:18px;background:linear-gradient(135deg,#f0fdf4,#ecfeff);border:1px solid #86efac;display:flex;justify-content:space-between;align-items:center;gap:0.85rem;flex-wrap:wrap;">
           <div>
             @if (tractorBooking.activeBooking(); as activeRide) {
-            <strong style="display:block;color:#14532d;font-size:1rem;">🚜 {{ txt('લાઇવ ટ્રેક્ટર બુકિંગ:', 'लाइव
-              ट्रैक्टर बुकिंग:', 'Live Tractor Ride:') }} {{ activeRide.farmName }} ({{ activeRide.etaMinutes
-              }}m)</strong>
-            <small style="color:#166534;">PIN: <b>{{ activeRide.pin }}</b> • {{ activeRide.driverName || txt('ડ્રાઇવર
-              શોધી રહ્યા છીએ...', 'ड्राइवर खोज रहे हैं...', 'Finding driver...') }}</small>
+            <strong style="display:block;color:#14532d;font-size:1rem;">🚜 {{ activeRide.tractorName }} · {{ activeRide.status }}</strong>
+            <small style="color:#166534;">📅 {{ activeRide.bookingDate }} {{ activeRide.startTime }} • {{ activeRide.ownerName }} • ₹{{ activeRide.totalEstimatedAmount }}</small>
             } @else {
-            <strong style="display:block;color:#14532d;font-size:1rem;">🚜 {{ txt('રાપિડો જેવું ટ્રેક્ટર બુકિંગ',
-              'रैपिडो जैसा ट्रैक्टर बुकिंग', 'Rapido-Style Tractor Booking') }}</strong>
-            <small style="color:#166534;">{{ tractorBooking.onlineTractors().length }} {{ txt('ટ્રેક્ટર નજીકમાં ઓનલાઇન •
-              પોતાનું ટ્રેક્ટર પણ રજીસ્ટર કરો', 'ट्रैक्टर नज़दीक ऑनलाइन • अपना ट्रैक्टर भी रजिस्टर करें', 'tractors
-              online nearby • Register your own tractor too') }}</small>
+            <strong style="display:block;color:#14532d;font-size:1rem;">🚜 {{ txt('ટ્રેક્ટર અને ખેતી સાધનો ભાડે (Tractor & Equipment Rental)', 'ट्रैक्टर और कृषि उपकरण किराया', 'Tractor & Equipment Rental') }}</strong>
+            <small style="color:#166534;">{{ txt('ટ્રેક્ટર, રોટાવેટર, ટ્રોલી બુક કરો અથવા તમારું ટ્રેક્ટર ઉમેરો', 'ट्रैक्टर, रोटावेटर, ट्रॉली बुक करें या अपना ट्रैक्टर जोड़ें', 'Book nearby tractors & equipment or register your own tractor') }}</small>
             }
           </div>
           <button type="button" class="button button-primary" (click)="setPage('tractor-booking')">
-            {{ tractorBooking.activeBooking() ? txt('લાઇવ મેપ જુઓ', 'लाइव मैप देखें', 'Track Live Map') : txt('ટ્રેક્ટર
-            બુક / રજીસ્ટર', 'ट्रैक्टर बुक / रजिस्टर', 'Book / Register Tractor') }}
+            {{ tractorBooking.activeBooking() ? txt('બુકિંગ જુઓ', 'बुकिंग देखें', 'View Booking') : txt('ટ્રેક્ટર અને સાધનો ખોલો', 'ट्रैक्टर व उपकरण खोलें', 'Open Rental') }}
           </button>
         </section>
 
@@ -791,25 +750,39 @@
         @if (marketBoardLoading() && marketBoardPrices().length === 0) {
         <div class="market-loading" role="status"><span class="loader"></span>{{ t('market.loadingPrices') }}</div>
         } @else {
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:0.84rem;color:#475569;font-weight:700;">
+          <span>{{ marketBoardSearch().trim() ? txt('શોધ પરિણામ:', 'खोज परिणाम:', 'Search Results:') + ' ' + marketStockBoard().length : txt('📊 ટોચના 10 પાક (સ્ટોક માર્કેટ બોર્ડ)', '📊 शीर्ष 10 फसलें (स्टॉक मार्केट बोर्ड)', '📊 Top 10 Crops (Stock Market Board)') }}</span>
+          <span>{{ txt('₹ / કિલો અને ક્વિન્ટલ', '₹ / किग्रा व क्विंटल', '₹ / kg & Quintal') }}</span>
+        </div>
+        <div style="display:grid;gap:10px;">
           @for (row of marketStockBoard(); track row.crop.value) {
           <button type="button" (click)="selectMarketCropPreset(row.crop.value)"
-            style="display:flex;flex-direction:column;text-align:left;padding:0;border-radius:18px;overflow:hidden;border:1.5px solid #d9e7dc;background:#ffffff;cursor:pointer;box-shadow:0 6px 18px rgba(20,83,45,0.06);">
+            style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:16px;border:1.5px solid #e2e8f0;background:#ffffff;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,0.04);">
             <img [src]="row.crop.image" [alt]="marketCropLabel(row.crop)"
-              style="width:100%;height:118px;object-fit:cover;display:block;" />
-            <div style="padding:10px 12px;display:grid;gap:4px;width:100%;box-sizing:border-box;">
-              <strong style="font-size:1rem;color:#14532d;">{{ marketCropLabel(row.crop) }}</strong>
-              <small style="font-size:0.76rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                {{ row.market ? (row.market + ' · ' + row.district) : txt('તાજા મંડી ભાવ', 'ताज़ा मंडी भाव', 'Live Mandi Rate') }}
+              style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex-shrink:0;border:1px solid #d9e7dc;" />
+            <div style="flex:1;min-width:0;">
+              <strong style="display:block;font-size:1rem;color:#0f172a;">{{ marketCropLabel(row.crop) }}</strong>
+              <small style="display:block;font-size:0.78rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                {{ row.market ? (row.market + ' · ' + row.district) : txt('ગુજરાત / ભારત મંડી દર', 'गुजरात / भारत मंडी दर', 'Mandi Benchmark Rate') }}
               </small>
+              <small style="display:block;font-size:0.74rem;color:#475569;margin-top:2px;">
+                ₹{{ row.displayQtl }} / {{ txt('ક્વિન્ટલ', 'क्विंटल', 'qtl') }}
+                @if (row.min !== null && row.max !== null) {
+                  · ({{ row.min }}–{{ row.max }})
+                }
+              </small>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <strong style="display:block;font-size:1.05rem;color:#14532d;">₹{{ row.displayKg }}/{{ txt('કિલો', 'किग्रा', 'kg') }}</strong>
               @if (row.perKg !== null) {
-              <div style="margin-top:4px;padding:5px 8px;border-radius:10px;background:#dcfce7;color:#14532d;display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:0.95rem;">₹{{ row.perKg }} / {{ txt('કિલો', 'किग्रा', 'kg') }}</strong>
-                <small style="font-size:0.72rem;font-weight:700;">₹{{ row.modal }}/qtl</small>
-              </div>
+              <span style="display:inline-block;margin-top:3px;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;"
+                [style.background]="row.pctDiff < 0 ? '#fee2e2' : '#dcfce7'"
+                [style.color]="row.pctDiff < 0 ? '#991b1b' : '#15803d'">
+                {{ row.pctDiff < 0 ? '▼ ' + row.pctDiff + '%' : '▲ LIVE' }}
+              </span>
               } @else {
-              <span style="margin-top:4px;display:inline-flex;align-items:center;justify-content:center;padding:5px 8px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;color:#15803d;font-weight:800;font-size:0.8rem;">
-                {{ txt('ભાવ જુઓ (₹/કિલો) →', 'भाव देखें (₹/किग्रा) →', 'Check ₹/kg →') }}
+              <span style="display:inline-block;margin-top:3px;padding:2px 8px;border-radius:999px;background:#f0fdf4;border:1px solid #86efac;color:#15803d;font-size:0.72rem;font-weight:800;">
+                {{ txt('વિગત →', 'विवरण →', 'Details →') }}
               </span>
               }
             </div>
@@ -821,38 +794,33 @@
         <!-- STEP 2: Dedicated Crop Market Detail Page with Unit Converter -->
         <div class="market-detail-topbar">
           <button type="button" class="button button-quiet" (click)="marketDetailOpen.set(false)">
-            <svg lucideArrowLeft [size]="16"></svg> {{ txt('બધા પાકના બજાર ભાવ પર પાછા', 'सभी फसलों के बाज़ार भाव पर
-            वापस', 'Back to All Crops') }}
+            <svg lucideArrowLeft [size]="16"></svg> {{ txt('બધા પાકના બજાર ભાવ પર પાછા', 'सभी फसलों के बाज़ार भाव पर वापस', 'Back to All Crops') }}
           </button>
-          <span class="market-unit-badge">{{ txt('ભાવ એકમ:', 'भाव इकाई:', 'Unit:') }} <strong>{{ marketUnitLabel()
-              }}</strong></span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="button button-outline" (click)="marketFiltersOpen.set(!marketFiltersOpen())">
+              🔍 {{ marketFiltersOpen() ? txt('ફિલ્ટર બંધ કરો', 'फ़िल्टर बंद करें', 'Hide Filters') : txt('મંડી ફિલ્ટર', 'मंडी फ़िल्टर', 'Filter Mandi') }}
+            </button>
+            <span class="market-unit-badge">{{ txt('ભાવ એકમ:', 'भाव इकाई:', 'Unit:') }} <strong>{{ marketUnitLabel() }}</strong></span>
+          </div>
         </div>
 
         <div class="market-detail-hero">
           <img [src]="selectedMarketCropMeta().image" [alt]="marketCropLabel(selectedMarketCropMeta())" />
           <div>
-            <h2>{{ marketCropLabel(selectedMarketCropMeta()) }} — {{ txt('મંડી બજાર ભાવ', 'मंडी बाज़ार भाव', 'Mandi
-              Market Prices') }}</h2>
-            <p>{{ txt('વજન પસંદ કરો (ગ્રામ / કિલો / મણ / ક્વિન્ટલ) અને કઈ મંડીમાં શું ભાવ છે તે જુઓ:', 'वज़न चुनें
-              (ग्राम / किलो / मन / क्विंटल) और किस मंडी में क्या भाव है देखें:', 'Select weight unit (gram / kg / 20kg
-              Mann / quintal) to check live mandi rates:') }}</p>
+            <h2>{{ marketCropLabel(selectedMarketCropMeta()) }} — {{ txt('મંડી બજાર ભાવ', 'मंडी बाज़ार भाव', 'Mandi Market Prices') }}</h2>
+            <p>{{ txt('વજન પસંદ કરો (1 કિલો / 20 કિલો મણ / ક્વિન્ટલ) અને કઈ મંડીમાં શું ભાવ છે તે જુઓ:', 'वज़न चुनें (1 किलो / 20 किलो मन / क्विंटल) और मंडी भाव देखें:', 'Select weight unit (1 kg / 20kg Mann / quintal) to check live mandi rates:') }}</p>
           </div>
         </div>
 
         <div class="market-unit-pills" role="tablist" [attr.aria-label]="txt('વજન એકમ', 'वज़न इकाई', 'Weight Unit')">
-          <button type="button" [class.active]="marketWeightUnit() === 'qtl'" (click)="marketWeightUnit.set('qtl')">{{
-            txt('100 કિલો (ક્વિન્ટલ)', '100 किलो (क्विंटल)', '100 kg (Quintal)') }}</button>
-          <button type="button" [class.active]="marketWeightUnit() === 'mann20'"
-            (click)="marketWeightUnit.set('mann20')">{{ txt('20 કિલો (1 મણ)', '20 किलो (1 मन)', '20 kg (1 Mann)')
-            }}</button>
-          <button type="button" [class.active]="marketWeightUnit() === 'kg1'" (click)="marketWeightUnit.set('kg1')">{{
-            txt('1 કિલો', '1 किलो', '1 kg') }}</button>
-          <button type="button" [class.active]="marketWeightUnit() === 'g500'" (click)="marketWeightUnit.set('g500')">{{
-            txt('500 ગ્રામ', '500 ग्राम', '500 g') }}</button>
-          <button type="button" [class.active]="marketWeightUnit() === 'g100'" (click)="marketWeightUnit.set('g100')">{{
-            txt('100 ગ્રામ', '100 ग्राम', '100 g') }}</button>
+          <button type="button" [class.active]="marketWeightUnit() === 'kg1'" (click)="marketWeightUnit.set('kg1')">{{ txt('1 કિલો', '1 किलो', '1 kg') }}</button>
+          <button type="button" [class.active]="marketWeightUnit() === 'mann20'" (click)="marketWeightUnit.set('mann20')">{{ txt('20 કિલો (1 મણ)', '20 किलो (1 मन)', '20 kg (1 Mann)') }}</button>
+          <button type="button" [class.active]="marketWeightUnit() === 'qtl'" (click)="marketWeightUnit.set('qtl')">{{ txt('100 કિલો (ક્વિન્ટલ)', '100 किलो (क्विंटल)', '100 kg (Quintal)') }}</button>
+          <button type="button" [class.active]="marketWeightUnit() === 'g500'" (click)="marketWeightUnit.set('g500')">{{ txt('500 ગ્રામ', '500 ग्राम', '500 g') }}</button>
+          <button type="button" [class.active]="marketWeightUnit() === 'g100'" (click)="marketWeightUnit.set('g100')">{{ txt('100 ગ્રામ', '100 ग्राम', '100 g') }}</button>
         </div>
 
+        @if (marketFiltersOpen()) {
         <form class="market-search-form" (ngSubmit)="searchMarketPrices()">
           <label class="form-field"><span>{{ t('market.commodity') }}</span>
             <input [ngModel]="marketCommodity()" (ngModelChange)="marketCommodity.set($event)" name="marketCommodity"
@@ -894,6 +862,7 @@
             }
           </button>
         </form>
+        }
         <p class="market-disclaimer">{{ t('market.dataNote') }} · {{ txt('ભાવ ₹ / ક્વિન્ટલ (100 કિગ્રા)', 'भाव ₹ /
           क्विंटल (100 किग्रा)', 'Prices in ₹ / quintal (100 kg)') }}</p>
         @if (marketError()) {<p class="market-error" role="alert">{{ marketError() }}</p>}

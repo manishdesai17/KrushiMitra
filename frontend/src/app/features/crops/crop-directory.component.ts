@@ -11,11 +11,10 @@ import {
   type TriText
 } from '../../core/data/crop-catalog-100.data';
 import { LanguageService } from '../../core/i18n/language.service';
-import { CropGrowthIllustrationComponent } from './crop-growth-illustration.component';
 
 @Component({
   selector: 'app-crop-directory',
-  imports: [FormsModule, CropGrowthIllustrationComponent, LucideArrowLeft, LucideDownload, LucidePause, LucidePlay, LucidePlus, LucideSearch, LucideSprout, LucideSquare, LucideVolume2],
+  imports: [FormsModule, LucideArrowLeft, LucideDownload, LucidePause, LucidePlay, LucidePlus, LucideSearch, LucideSprout, LucideSquare, LucideVolume2],
   template: `
     @if (selectedCrop(); as crop) {
       <section class="cd-detail-page">
@@ -122,7 +121,7 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
             <article class="cd-page-card">
               <div class="cd-page-head"><span class="cd-page-num">3 / 12</span><h2>🚜 {{ txt('જમીન તૈયારી અને બીજ માવજત', 'भूमि तैयारी और बीज उपचार', 'Land Preparation & Seed Treatment') }}</h2></div>
               <div class="cd-page-body">
-                <div class="cd-page-illus"><app-crop-growth-illustration [cropName]="crop.nameEn" [day]="1" [totalDays]="110" stage="emergence" [altText]="cropTitle(crop)" [dayLabel]="txt('દિવસ', 'दिन', 'Day')" /></div>
+                <img [src]="crop.image" [alt]="cropTitle(crop)" class="cd-page-photo" />
                 <div class="cd-page-text">
                   <p><strong>{{ txt('1. ઊંડી ખેડ:', '1. गहरी जुताई:', '1. Deep Ploughing:') }}</strong> {{ txt('વાવણીના 15 દિવસ પહેલા ઊંડી ખેડ કરી ખેતર તડકે તપાવો અને ઢેફાં ભાંગી સમતલ કરો.', 'बुवाई से 15 दिन पहले गहरी जुताई कर खेत को धूप में तपाएँ और समतल करें।', 'Deep-plough 15 days before sowing, solarize soil, and level the field.') }}</p>
                   <p><strong>{{ txt('2. છાણિયું ખાતર:', '2. गोबर खाद:', '2. Organic Manure:') }}</strong> {{ txt('છેલ્લી ખેડ વખતે એકરે 4–5 ટન સારું કોહવાયેલું છાણિયું ખાતર જમીનમાં ભેળવો.', 'अंतिम जुताई पर प्रति एकड़ 4–5 टन सड़ी गोबर खाद मिट्टी में मिलाएँ।', 'Incorporate 4–5 tons well-rotted FYM per acre during final tillage.') }}</p>
@@ -150,7 +149,7 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
             <article class="cd-page-card">
               <div class="cd-page-head"><span class="cd-page-num">5 / 12</span><h2>🌿 {{ txt('ઉગાવો અને શરૂઆતની વૃદ્ધિ (દિવસ 1–25)', 'अंकुरण व शुरुआती बढ़वार (दिन 1–25)', 'Germination & Early Care (Day 1–25)') }}</h2></div>
               <div class="cd-page-body">
-                <div class="cd-page-illus"><app-crop-growth-illustration [cropName]="crop.nameEn" [day]="12" [totalDays]="110" stage="emergence" [altText]="cropTitle(crop)" [dayLabel]="txt('દિવસ', 'दिन', 'Day')" /></div>
+                <img [src]="crop.image" [alt]="cropTitle(crop)" class="cd-page-photo" />
                 <div class="cd-page-text">
                   <p><strong>{{ txt('ઉગાવો (દિવસ 5–10):', 'अंकुरण (दिन 5–10):', 'Germination (Day 5–10):') }}</strong> {{ txt('હળવો ભેજ જાળવો; ખાલી જગ્યાએ 7મા દિવસે ફરી બીજ વાવીને (Gap filling) છોડ સંખ્યા પૂરી કરો.', 'हल्की नमी बनाए रखें; खाली जगह पर 7वें दिन पुनः बीज बोकर पौध संख्या पूरी करें।', 'Maintain light moisture; fill gaps by Day 7 to ensure full plant population.') }}</p>
                   <p><strong>{{ txt('પારવણી અને નીંદામણ (દિવસ 18–25):', 'विरलीकरण व निराई (दिन 18–25):', 'Thinning & Weeding (Day 18–25):') }}</strong> {{ txt('વધારાના નબળા છોડ દૂર કરી એક જગ્યાએ તંદુરસ્ત છોડ રાખો અને પહેલું હાથ નીંદામણ કરો.', 'कमजोर पौधे हटाकर स्वस्थ पौधे रखें और पहली निराई-गुड़ाई करें।', 'Thin out weak seedlings and complete first manual weeding/inter-cultivation.') }}</p>
@@ -177,7 +176,7 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
             <article class="cd-page-card">
               <div class="cd-page-head"><span class="cd-page-num">7 / 12</span><h2>🌼 {{ txt('વાનસ્પતિક વૃદ્ધિ, ફૂલ અને દાણા/ફળ વિકાસ', 'वानस्पतिक बढ़वार, फूल और फल/दाना विकास', 'Vegetative, Flowering & Fruit/Grain Dev') }}</h2></div>
               <div class="cd-page-body">
-                <div class="cd-page-illus"><app-crop-growth-illustration [cropName]="crop.nameEn" [day]="60" [totalDays]="110" stage="flowering" [altText]="cropTitle(crop)" [dayLabel]="txt('દિવસ', 'दिन', 'Day')" /></div>
+                <img [src]="crop.image" [alt]="cropTitle(crop)" class="cd-page-photo" />
                 <div class="cd-page-text">
                   <p><strong>{{ txt('ફૂલ અવસ્થા:', 'फूल अवस्था:', 'Flowering Stage:') }}</strong> {{ txt('ફૂલ આવતી વખતે પાણીની અછત ન પડવા દો અને બોરોન/સૂક્ષ્મ તત્વોનો હળવો છંટકાવ મદદરૂપ થાય છે.', 'फूल आते समय पानी की कमी न होने दें; सूक्ष्म पोषक तत्वों का हल्का छिड़काव लाभकारी है।', 'Avoid water stress at flowering; balanced micronutrient spray supports better fruit/grain set.') }}</p>
                   <p><strong>{{ txt('દાણા/ફળ ભરાવ:', 'दाना/फल भराव:', 'Grain/Fruit Filling:') }}</strong> {{ txt('ખેતરમાં સતત નિરીક્ષણ રાખો; ફૂલ કે નાના ફળ ખરતા અટકાવવા 0:52:34 અથવા પોટાશયુક્ત ખાતર આપો.', 'खेत की नियमित निगरानी रखें; फूल व फल झड़ने से रोकने हेतु पोटाश युक्त खाद दें।', 'Inspect field daily; potassium support strengthens fruit/grain size and weight.') }}</p>
@@ -232,7 +231,7 @@ import { CropGrowthIllustrationComponent } from './crop-growth-illustration.comp
             <article class="cd-page-card">
               <div class="cd-page-head"><span class="cd-page-num">11 / 12</span><h2>✂️ {{ txt('પરિપક્વતા, કાપણી અને સંગ્રહ', 'पकना, कटाई और भंडारण', 'Maturity, Harvesting & Safe Storage') }}</h2></div>
               <div class="cd-page-body">
-                <div class="cd-page-illus"><app-crop-growth-illustration [cropName]="crop.nameEn" [day]="105" [totalDays]="110" stage="harvest" [altText]="cropTitle(crop)" [dayLabel]="txt('દિવસ', 'दिन', 'Day')" /></div>
+                <img [src]="crop.image" [alt]="cropTitle(crop)" class="cd-page-photo" />
                 <div class="cd-page-text">
                   <p><strong>{{ txt('કાપણીની રીત:', 'कटाई विधि:', 'How to Harvest:') }}</strong> {{ loc(crop.harvestCutMethod) }}</p>
                   <p><strong>{{ txt('સુરક્ષિત સંગ્રહ (Storage):', 'सुरक्षित भंडारण (Storage):', 'Safe Storage:') }}</strong> {{ loc(crop.storageMethod) }}</p>

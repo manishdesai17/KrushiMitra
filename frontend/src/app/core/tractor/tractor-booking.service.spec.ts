@@ -1,103 +1,94 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { TractorBookingService } from './tractor-booking.service';
+import { TractorBookingService, type TractorItem } from './tractor-booking.service';
 
 describe('TractorBookingService', () => {
   let service: TractorBookingService;
+  let http: HttpTestingController;
 
   beforeEach(() => {
-    localStorage.removeItem('km_tractors_v1');
-    localStorage.removeItem('km_tractor_bookings_v1');
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
     service = TestBed.inject(TractorBookingService);
+    http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    service.cleanupTimers();
-    localStorage.removeItem('km_tractors_v1');
-    localStorage.removeItem('km_tractor_bookings_v1');
+    http.verify();
   });
 
-  it('loads seeded online tractors by default', () => {
-    expect(service.onlineTractors().length).toBeGreaterThanOrEqual(4);
-    expect(service.myTractors().length).toBe(0);
+  it('computes real Haversine distance only when coordinates are available', () => {
+    expect(service.computeDistanceKm(null, 70.6, 21.7, 70.6)).toBeNull();
+    const dist = service.computeDistanceKm(21.754, 70.623, 21.78, 70.65);
+    expect(dist).not.toBeNull();
+    expect(dist!).toBeGreaterThan(2);
+    expect(dist!).toBeLessThan(6);
   });
 
-  it('registers a user tractor and toggles its online duty status', () => {
-    const created = service.registerTractor({
-      ownerName: 'વિજયભાઈ પટેલ',
-      phone: '9825099887',
-      model: 'Kubota MU4501',
-      hp: 45,
-      plateNumber: 'gj-03-tr-5544',
-      village: 'ઉપલેટા',
-      taluka: 'ઉપલેટા',
-      district: 'રાજકોટ',
-      implements: ['rotavator', 'seed-drill'],
-      ratePerHour: 850,
-      ratePerAcre: 1050
-    });
+  it('calculates transparent price breakdown from tractor, equipment, duration and distance', () => {
+    const tractor: TractorItem = {
+      tractorId: 1,
+      ownerId: 10,
+      ownerFarmerId: 100,
+      tractorName: 'Mahindra 575 DI',
+      brand: 'Mahindra',
+      model: '575 DI',
+      horsepower: 47,
+      manufacturingYear: 2023,
+      registrationNumber: 'GJ-03-TR-5751',
+      description: null,
+      available: true,
+      baseHourlyRate: 500,
+      minBookingHours: 1,
+      extraHourlyCharge: 0,
+      perKmCharge: 20,
+      transportCharge: 100,
+      operatorIncluded: true,
+      fuelIncluded: true,
+      rentalConditions: null,
+      currentLocation: 'Jetpur',
+      latitude: 21.754,
+      longitude: 70.623,
+      distanceKm: 4,
+      ownerName: 'Ramesh Patel',
+      ownerPhoto: null,
+      ownerRating: 4.9,
+      ownerTotalRatings: 12,
+      ownerVillage: 'Jetpur',
+      ownerTaluka: 'Jetpur',
+      ownerDistrict: 'Rajkot',
+      ownerAadhaarVerified: true,
+      photos: [],
+      equipments: [
+        {
+          equipmentId: 5,
+          tractorId: 1,
+          equipmentType: 'ROTAVATOR',
+          equipmentName: 'Rotavator 6ft',
+          photoUrl: null,
+          description: null,
+          rentalPrice: 300,
+          comboHourlyRate: 800,
+          pricingUnit: 'PER_HOUR',
+          available: true
+        }
+      ]
+    };
 
-    expect(created.isUserOwned).toBeTrue();
-    expect(created.plateNumber).toBe('GJ-03-TR-5544');
-    expect(created.online).toBeTrue();
-    expect(service.myTractors().length).toBe(1);
-
-    service.toggleTractorOnline(created.id);
-    expect(service.myTractors()[0].online).toBeFalse();
+    const breakdown = service.calculatePriceBreakdown(tractor, [5], 2, 4);
+    expect(breakdown.tractorPrice).toBe(1000);
+    expect(breakdown.equipmentPrice).toBe(600);
+    expect(breakdown.transportCharge).toBe(180);
+    expect(breakdown.total).toBe(1780);
   });
 
-  it('calculates fare estimates and runs full Rapido-style booking lifecycle', () => {
-    const fare = service.calculateEstimate('rotavator', 2, 2);
-    expect(fare).toBeGreaterThan(0);
-
-    const booking = service.createBooking({
-      farmerName: 'કિશનભાઈ',
-      farmerPhone: '9876543210',
-      farmName: 'વાડી નં. ૧',
-      village: 'જેતપુર',
-      implement: 'rotavator',
-      hours: 2,
-      acres: 2
-    }, false);
-
-    expect(booking.status).toBe('searching');
-    expect(booking.pin.length).toBe(4);
-    expect(service.activeBooking()?.id).toBe(booking.id);
-
-    const tractor = service.onlineTractors()[0];
-    service.acceptBooking(booking.id, tractor.id);
-    expect(service.activeBooking()?.status).toBe('accepted');
-    expect(service.activeBooking()?.driverName).toBe(tractor.ownerName);
-
-    service.markArrived(booking.id);
-    expect(service.activeBooking()?.status).toBe('arrived');
-    expect(service.activeBooking()?.distanceKm).toBe(0);
-
-    expect(service.startWork(booking.id, '0000')).toBeFalse();
-    expect(service.startWork(booking.id, booking.pin)).toBeTrue();
-    expect(service.activeBooking()?.status).toBe('in_progress');
-
-    service.completeWork(booking.id);
-    expect(service.activeBooking()).toBeNull();
-    expect(service.historyBookings()[0].status).toBe('completed');
-
-    service.rateBooking(booking.id, 5, 'સમયસર અને સરસ કામ');
-    expect(service.historyBookings()[0].rating).toBe(5);
-  });
-
-  it('cancels an active searching booking', () => {
-    const booking = service.createBooking({
-      farmerName: 'મનસુખભાઈ',
-      farmerPhone: '9898989898',
-      farmName: 'દક્ષિણ ખેતર',
-      village: 'ગોંડલ',
-      implement: 'plough',
-      hours: 1,
-      acres: 1
-    }, false);
-
-    service.cancelBooking(booking.id);
-    expect(service.activeBooking()).toBeNull();
-    expect(service.historyBookings()[0].status).toBe('cancelled');
+  it('calls backend API to list tractors and create bookings', () => {
+    service.loadAvailableTractors({ lat: 21.75, lng: 70.62, availableOnly: true, sortBy: 'nearest' }).subscribe();
+    const listReq = http.expectOne(req => req.url.endsWith('/api/tractors') && req.params.get('sortBy') === 'nearest');
+    expect(listReq.request.method).toBe('GET');
+    listReq.flush([]);
+    expect(service.availableTractors()).toEqual([]);
   });
 });

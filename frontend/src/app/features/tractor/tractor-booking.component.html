@@ -1,0 +1,660 @@
+<section class="tr-page">
+  <!-- Top Header & Navigation Breadcrumb -->
+  <header class="tr-topbar">
+    <div>
+      <p class="eyebrow">{{ txt('કૃષિ મિત્ર · ટ્રેક્ટર અને સાધનો ભાડે', 'कृषि मित्र · ट्रैक्टर व उपकरण किराया', 'KRUSHI MITRA · TRACTOR & EQUIPMENT RENTAL') }}</p>
+      <h1>🚜 {{ txt('ટ્રેક્ટર અને ખેતી સાધન બુકિંગ', 'ट्रैक्टर व कृषि उपकरण बुकिंग', 'Tractor & Equipment Rental') }}</h1>
+    </div>
+    <div class="tr-top-actions">
+      <button type="button" class="tr-pill-btn" [class.active]="view() === 'hub'" (click)="view.set('hub')">
+        🏠 {{ txt('હોમ', 'होम', 'Home') }}
+      </button>
+      <button type="button" class="tr-pill-btn" [class.active]="view() === 'book' || view() === 'details'" (click)="openBookDashboard()">
+        🚜 {{ txt('ટ્રેક્ટર બુક', 'ट्रैक्टर बुक', 'Book Tractor') }}
+      </button>
+      <button type="button" class="tr-pill-btn" [class.active]="view() === 'owner'" (click)="openOwnerDashboard()">
+        🔑 {{ txt('મારું ટ્રેક્ટર', 'मेरा ट्रैक्टर', 'Add My Tractor') }}
+      </button>
+      <button type="button" class="tr-pill-btn" [class.active]="view() === 'my-bookings'" (click)="openMyBookings()">
+        📋 {{ txt('મારા બુકિંગ', 'मेरी बुकिंग', 'My Bookings') }}
+      </button>
+      <button type="button" class="tr-pill-btn" [class.active]="view() === 'notifications'" (click)="openNotifications()">
+        <svg lucideBell [size]="15"></svg>
+        @if (rentalService.unreadNotificationsCount() > 0) {
+          <span class="tr-badge">{{ rentalService.unreadNotificationsCount() }}</span>
+        }
+      </button>
+      <button type="button" class="button button-quiet" (click)="backHome.emit()">
+        <svg lucideArrowLeft [size]="16"></svg> {{ txt('ડેશબોર્ડ', 'डैशबोर्ड', 'Dashboard') }}
+      </button>
+    </div>
+  </header>
+
+  @if (toast()) {
+    <div class="tr-alert success"><svg lucideCheck [size]="16"></svg> {{ toast() }}</div>
+  }
+  @if (errorMsg()) {
+    <div class="tr-alert error"><svg lucideX [size]="16"></svg> {{ errorMsg() }}</div>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 1. LANDING HUB (TWO MAIN OPTIONS)                         -->
+  <!-- ========================================================= -->
+  @if (view() === 'hub') {
+    <section class="tr-hub-grid">
+      <article class="tr-hub-card customer" (click)="openBookDashboard()">
+        <span class="tr-hub-icon">🚜</span>
+        <h2>{{ txt('૧. ટ્રેક્ટર / સાધન બુક કરો', '1. ट्रैक्टर / उपकरण बुक करें', '1. Book a Tractor / Equipment') }}</h2>
+        <p>{{ txt('તમારા ખેતર નજીક ઉપલબ્ધ ટ્રેક્ટર, રોટાવેટર, ટ્રોલી, કલ્ટીવેટર અને થ્રેશરના ભાવ જુઓ અને સીધું બુકિંગ કરો.', 'अपने खेत के पास उपलब्ध ट्रैक्टर, रोटावेटर, ट्रॉली व उपकरण देखें और तुरंत बुक करें।', 'Discover nearby available tractors & attachments, compare transparent prices, and book in steps.') }}</p>
+        <button type="button" class="button button-primary">{{ txt('ટ્રેક્ટર શોધો અને બુક કરો →', 'ट्रैक्टर देखें और बुक करें →', 'Explore Available Tractors →') }}</button>
+      </article>
+
+      <article class="tr-hub-card owner" (click)="openOwnerDashboard()">
+        <span class="tr-hub-icon">🔑</span>
+        <h2>{{ txt('૨. મારું ટ્રેક્ટર / સાધન ઉમેરો', '2. मेरा ट्रैक्टर / उपकरण जोड़ें', '2. Add My Tractor / Equipment') }}</h2>
+        <p>{{ txt('તમારું ટ્રેક્ટર અને ખેતી સાધનો રજીસ્ટર કરો, તમારા ભાડાના દર નક્કી કરો અને અન્ય ખેડૂતોની બુકિંગ રિક્વેસ્ટ સ્વીકારી કમાણી કરો.', 'अपना ट्रैक्टर व उपकरण रजिस्टर करें, किराया दर तय करें और बुकिंग स्वीकार कर कमाई करें।', 'Register your tractor & attachments, set your own hourly/acre rates, and manage farmer requests.') }}</p>
+        <button type="button" class="button button-outline">{{ txt('માલિક ડેશબોર્ડ ખોલો →', 'मालिक डैशबोर्ड खोलें →', 'Open Owner Dashboard →') }}</button>
+      </article>
+    </section>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 2. BOOK TRACTOR (AVAILABLE TRACTOR LIST + FILTERS)        -->
+  <!-- ========================================================= -->
+  @if (view() === 'book') {
+    <section class="tr-card">
+      <div class="tr-toolbar">
+        <div>
+          <h2>🚜 {{ txt('નજીકના ઉપલબ્ધ ટ્રેક્ટર', 'नज़दीकी उपलब्ध ट्रैक्टर', 'Available Tractors Near You') }}</h2>
+          <small>{{ txt('સીધા ઉપલબ્ધ ટ્રેક્ટર જુઓ અથવા GPS થી અંતર તપાસો.', 'उपलब्ध ट्रैक्टर देखें या GPS से दूरी जाँचें।', 'Browse available tractors directly or enable GPS to sort by real distance.') }}</small>
+        </div>
+        <button type="button" class="button button-primary" [disabled]="gpsLoading()" (click)="detectGpsLocation('customer')">
+          <svg lucideNavigation [size]="15"></svg>
+          {{ gpsLoading() ? txt('લોકેશન શોધી રહ્યા છીએ...', 'लोकेशन खोज रहे हैं...', 'Detecting GPS...') : (customerLat() !== null ? txt('GPS ચાલુ છે ✓', 'GPS सक्रिय ✓', 'GPS Active ✓') : txt('મારું GPS લોકેશન લો', 'मेरा GPS लोकेशन लें', 'Use My GPS Location')) }}
+        </button>
+      </div>
+
+      <!-- Filter & Sort Controls -->
+      <div class="tr-filters-row">
+        <select [ngModel]="filterBrand()" (ngModelChange)="filterBrand.set($event); loadTractors()" name="fBrand">
+          <option value="">{{ txt('બધી બ્રાન્ડ', 'सभी ब्रांड', 'All Brands') }}</option>
+          @for (b of brands; track b) { <option [value]="b">{{ b }}</option> }
+        </select>
+
+        <select [ngModel]="filterEquipment()" (ngModelChange)="filterEquipment.set($event); loadTractors()" name="fEquip">
+          <option value="">{{ txt('બધા સાધનો', 'सभी उपकरण', 'All Equipment') }}</option>
+          @for (eq of equipmentTypes; track eq.type) {
+            <option [value]="eq.type">{{ eq.icon }} {{ txt(eq.gu, eq.hi, eq.en) }}</option>
+          }
+        </select>
+
+        <select [ngModel]="filterMinHp()" (ngModelChange)="filterMinHp.set($event ? +$event : null); loadTractors()" name="fHp">
+          <option [value]="''">{{ txt('કોઈપણ HP', 'कोई भी HP', 'Any HP') }}</option>
+          <option [value]="35">35+ HP</option>
+          <option [value]="45">45+ HP</option>
+          <option [value]="50">50+ HP</option>
+        </select>
+
+        <select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event); loadTractors()" name="fSort">
+          <option value="nearest">{{ txt('સૌથી નજીક', 'सबसे नज़दीक', 'Nearest First') }}</option>
+          <option value="lowest_price">{{ txt('સૌથી ઓછો ભાવ', 'सबसे कम कीमत', 'Lowest Price') }}</option>
+          <option value="rating">{{ txt('શ્રેષ્ઠ રેટિંગ', 'सर्वश्रेष्ठ रेटिंग', 'Top Rated') }}</option>
+        </select>
+
+        <label class="tr-checkbox-inline">
+          <input type="checkbox" [ngModel]="filterAvailableOnly()" (ngModelChange)="filterAvailableOnly.set($event); loadTractors()" name="fAvail" />
+          <span>{{ txt('ફક્ત ઉપલબ્ધ', 'केवल उपलब्ध', 'Available Now') }}</span>
+        </label>
+      </div>
+
+      @if (rentalService.loading()) {
+        <div class="tr-empty">{{ txt('ટ્રેક્ટર લોડ થઈ રહ્યા છે...', 'ट्रैक्टर लोड हो रहे हैं...', 'Loading available tractors...') }}</div>
+      } @else if (rentalService.availableTractors().length === 0) {
+        <div class="tr-empty">
+          <span>🚜</span>
+          <p>{{ txt('હાલમાં કોઈ ટ્રેક્ટર રજીસ્ટર નથી. "મારું ટ્રેક્ટર" વિભાગમાંથી પહેલું ટ્રેક્ટર ઉમેરો.', 'अभी कोई ट्रैक्टर उपलब्ध नहीं है। "मेरा ट्रैक्टर" से पहला ट्रैक्टर जोड़ें।', 'No tractors registered yet. Add a tractor from the "Add My Tractor" dashboard!') }}</p>
+          <button type="button" class="button button-outline" (click)="openOwnerDashboard()">{{ txt('મારું ટ્રેક્ટર ઉમેરો', 'मेरा ट्रैक्टर जोड़ें', 'Add My Tractor') }}</button>
+        </div>
+      } @else {
+        <div class="tr-cards-grid">
+          @for (tr of rentalService.availableTractors(); track tr.tractorId) {
+            <article class="tr-tractor-card">
+              <div class="tr-card-img-wrap">
+                <img [src]="tr.photos[0] || '/assets/images/crop-wheat.jpg'" [alt]="tr.tractorName" />
+                <span class="tr-avail-badge" [class.off]="!tr.available">
+                  {{ tr.available ? txt('ઉપલબ્ધ', 'उपलब्ध', 'Available') : txt('અનુપલબ્ધ', 'अनुपलब्ध', 'Unavailable') }}
+                </span>
+                @if (tr.distanceKm !== null) {
+                  <span class="tr-dist-badge">📍 {{ tr.distanceKm }} km</span>
+                }
+              </div>
+
+              <div class="tr-card-body">
+                <h3>{{ tr.tractorName }}</h3>
+                <p class="tr-meta-line">{{ tr.brand }} {{ tr.model }} · <strong>{{ tr.horsepower }} HP</strong></p>
+
+                <div class="tr-owner-mini">
+                  <span class="tr-avatar-sm">
+                    @if (tr.ownerPhoto) { <img [src]="tr.ownerPhoto" [alt]="tr.ownerName" /> } @else { {{ tr.ownerName.charAt(0) }} }
+                  </span>
+                  <div>
+                    <strong>{{ tr.ownerName }}</strong>
+                    <small>⭐ {{ tr.ownerRating }} ({{ tr.ownerTotalRatings }}) · {{ tr.ownerVillage }}</small>
+                  </div>
+                </div>
+
+                @if (tr.equipments.length > 0) {
+                  <div class="tr-equip-chips">
+                    @for (eq of tr.equipments.slice(0, 4); track eq.equipmentId) {
+                      <span>{{ equipmentLabel(eq.equipmentType) }}</span>
+                    }
+                  </div>
+                }
+
+                <div class="tr-card-footer">
+                  <div>
+                    <strong class="tr-price">₹{{ tr.baseHourlyRate }}</strong>
+                    <small>/ {{ txt('કલાક', 'घंटा', 'hr') }}</small>
+                  </div>
+                  <button type="button" class="button button-primary" (click)="openTractorDetails(tr)">
+                    {{ txt('વિગત અને બુક', 'विवरण व बुक', 'View Details') }}
+                  </button>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 3. TRACTOR DETAILS & RAPIDO-STYLE STEP-BY-STEP BOOKING    -->
+  <!-- ========================================================= -->
+  @if (view() === 'details' && selectedTractor(); as tr) {
+    <section class="tr-details-layout">
+      <div class="tr-card">
+        <button type="button" class="button button-quiet" (click)="view.set('book')">
+          <svg lucideArrowLeft [size]="15"></svg> {{ txt('યાદી પર પાછા', 'सूची पर वापस', 'Back to List') }}
+        </button>
+
+        @if (lastConfirmedBooking(); as confirmed) {
+          <!-- Booking Confirmation View -->
+          <div class="tr-confirm-box">
+            <span class="tr-confirm-icon">✅</span>
+            <h2>{{ txt('બુકિંગ વિનંતી મોકલાઈ ગઈ છે!', 'बुकिंग अनुरोध भेजा गया!', 'Booking Request Sent!') }}</h2>
+            <p>{{ txt('ટ્રેક્ટર માલિક વિનંતી સ્વીકારે પછી તેમનો મોબાઇલ નંબર અને Call બટન દેખાશે.', 'मालिक द्वारा स्वीकार करने पर उनका मोबाइल नंबर व कॉल बटन दिखेगा।', 'Once the owner accepts your request, their mobile number and Call button will unlock.') }}</p>
+            <div class="tr-summary-table">
+              <div><span>{{ txt('બુકિંગ ID:', 'बुकिंग ID:', 'Booking ID:') }}</span><strong>#{{ confirmed.bookingId }}</strong></div>
+              <div><span>{{ txt('ટ્રેક્ટર:', 'ट्रैक्टर:', 'Tractor:') }}</span><strong>{{ confirmed.tractorName }}</strong></div>
+              <div><span>{{ txt('તારીખ અને સમય:', 'तारीख व समय:', 'Date & Time:') }}</span><strong>{{ confirmed.bookingDate }} · {{ confirmed.startTime }}</strong></div>
+              <div><span>{{ txt('ખેતર:', 'खेत:', 'Location:') }}</span><strong>{{ confirmed.farmLocation }}</strong></div>
+              <div><span>{{ txt('અંદાજિત કુલ:', 'अनुमानित कुल:', 'Total Estimated:') }}</span><strong>₹{{ confirmed.totalEstimatedAmount }}</strong></div>
+            </div>
+            <div class="tr-confirm-actions">
+              <button type="button" class="button button-primary" (click)="openMyBookings()">{{ txt('મારા બુકિંગ જુઓ', 'मेरी बुकिंग देखें', 'Go to My Bookings') }}</button>
+              <button type="button" class="button button-outline" (click)="openBookDashboard()">{{ txt('બીજું ટ્રેક્ટર જુઓ', 'अन्य ट्रैक्टर देखें', 'Browse More') }}</button>
+            </div>
+          </div>
+        } @else {
+          <!-- Tractor Gallery & Full Specs -->
+          <div class="tr-gallery">
+            <img [src]="tr.photos[0] || '/assets/images/crop-wheat.jpg'" [alt]="tr.tractorName" class="tr-main-photo" />
+            @if (tr.photos.length > 1) {
+              <div class="tr-thumb-strip">
+                @for (ph of tr.photos; track $index) {
+                  <img [src]="ph" [alt]="tr.tractorName" />
+                }
+              </div>
+            }
+          </div>
+
+          <h2>{{ tr.tractorName }} ({{ tr.brand }} {{ tr.model }})</h2>
+          <p class="tr-desc">{{ tr.description || txt('ખેતી માટે તૈયાર પાવરફુલ ટ્રેક્ટર.', 'खेती के लिए तैयार शक्तिशाली ट्रैक्टर।', 'Well-maintained tractor ready for farm work.') }}</p>
+
+          <div class="tr-specs-grid">
+            <div><small>HP</small><strong>{{ tr.horsepower }} HP</strong></div>
+            <div><small>{{ txt('વર્ષ', 'वर्ष', 'Year') }}</small><strong>{{ tr.manufacturingYear || '—' }}</strong></div>
+            <div><small>{{ txt('ડ્રાઇવર', 'ड्राइवर', 'Operator') }}</small><strong>{{ tr.operatorIncluded ? txt('સાથે', 'शामिल', 'Included') : txt('અલગ', 'अलग', 'Excluded') }}</strong></div>
+            <div><small>{{ txt('ડીઝલ', 'डीज़ल', 'Fuel') }}</small><strong>{{ tr.fuelIncluded ? txt('સાથે', 'शामिल', 'Included') : txt('ખેડૂતનું', 'किसान का', 'Customer') }}</strong></div>
+          </div>
+
+          <div class="tr-owner-box">
+            <div>
+              <strong>👤 {{ tr.ownerName }} @if (tr.ownerAadhaarVerified) { <span class="tr-verified"><svg lucideShieldCheck [size]="13"></svg> Verified</span> }</strong>
+              <small>⭐ {{ tr.ownerRating }} ({{ tr.ownerTotalRatings }}) · 📍 {{ tr.currentLocation || tr.ownerVillage }}</small>
+              <small class="tr-privacy-note">🔒 {{ txt('બુકિંગ સ્વીકારાયા પછી જ મોબાઇલ નંબર દેખાશે.', 'बुकिंग स्वीकार होने के बाद ही मोबाइल नंबर दिखेगा।', 'Owner mobile number unlocks after booking acceptance.') }}</small>
+            </div>
+            <a class="button button-outline" [href]="googleMapsLink(tr.latitude, tr.longitude, tr.currentLocation || tr.ownerVillage)" target="_blank" rel="noopener">
+              <svg lucideMapPin [size]="14"></svg> {{ txt('મેપ જુઓ', 'मैप देखें', 'View Map') }}
+            </a>
+          </div>
+
+          @if (tr.rentalConditions) {
+            <p class="tr-cond">ℹ️ <strong>{{ txt('ભાડાની શરતો:', 'किराया शर्तें:', 'Rental Conditions:') }}</strong> {{ tr.rentalConditions }}</p>
+          }
+
+          <!-- Equipment Selection -->
+          <h3>⚙️ {{ txt('સાધનો પસંદ કરો (વૈકલ્પિક)', 'उपकरण चुनें (वैकल्पिक)', 'Select Equipment / Attachments') }}</h3>
+          @if (tr.equipments.length === 0) {
+            <p class="tr-muted">{{ txt('ફક્ત ટ્રેક્ટર ઉપલબ્ધ છે.', 'केवल ट्रैक्टर उपलब्ध है।', 'Tractor-only rental available.') }}</p>
+          } @else {
+            <div class="tr-equip-select-list">
+              @for (eq of tr.equipments; track eq.equipmentId) {
+                <label class="tr-equip-option" [class.selected]="selectedEquipmentIds().includes(eq.equipmentId)">
+                  <input type="checkbox"
+                         [disabled]="!eq.available"
+                         [checked]="selectedEquipmentIds().includes(eq.equipmentId)"
+                         (change)="toggleEquipmentSelection(eq.equipmentId)" />
+                  @if (eq.photoUrl) { <img [src]="eq.photoUrl" [alt]="eq.equipmentName" /> }
+                  <div class="tr-equip-info">
+                    <strong>{{ equipmentLabel(eq.equipmentType) }} — {{ eq.equipmentName }}</strong>
+                    <small>{{ eq.description || unitLabel(eq.pricingUnit) }}</small>
+                  </div>
+                  <strong class="tr-eq-price">+₹{{ eq.rentalPrice }}/{{ unitLabel(eq.pricingUnit) }}</strong>
+                </label>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Step-by-Step Booking Panel -->
+      @if (!lastConfirmedBooking()) {
+        <div class="tr-card tr-booking-panel">
+          <h3>📅 {{ txt('બુકિંગ વિગતો ભરો', 'बुकिंग विवरण भरें', 'Complete Booking Details') }}</h3>
+          <div class="tr-form-grid">
+            <label class="tr-field">
+              <span>{{ txt('તારીખ (Date)', 'तारीख (Date)', 'Booking Date') }}</span>
+              <input type="date" [(ngModel)]="bookingDate" name="bDate" required />
+            </label>
+            <label class="tr-field">
+              <span><svg lucideClock [size]="13"></svg> {{ txt('શરૂઆતનો સમય', 'शुरुआती समय', 'Start Time') }}</span>
+              <input type="time" [(ngModel)]="bookingStartTime" name="bTime" required />
+            </label>
+            <label class="tr-field">
+              <span>{{ txt('સમય / વિસ્તાર', 'अवधि / क्षेत्र', 'Duration') }}</span>
+              <input type="number" min="1" step="0.5" [ngModel]="bookingDuration()" (ngModelChange)="bookingDuration.set(+$event || 1)" name="bDur" />
+            </label>
+            <label class="tr-field">
+              <span>{{ txt('એકમ', 'इकाई', 'Unit') }}</span>
+              <select [ngModel]="bookingUnit()" (ngModelChange)="bookingUnit.set($event)" name="bUnit">
+                <option value="PER_HOUR">{{ txt('કલાક', 'घंटा', 'Hours') }}</option>
+                <option value="PER_DAY">{{ txt('દિવસ', 'दिन', 'Days') }}</option>
+                <option value="PER_ACRE">{{ txt('એકર', 'एकड़', 'Acres') }}</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="tr-field">
+            <span><svg lucideMapPin [size]="13"></svg> {{ txt('ખેતરનું સ્થળ / સરનામું', 'खेत का स्थान / पता', 'Farm Location') }}</span>
+            <div class="tr-loc-row">
+              <input type="text" [(ngModel)]="bookingFarmLocation" name="bLoc" [placeholder]="txt('ગામ અને ખેતરનું નામ', 'गाँव व खेत का नाम', 'Village & farm address')" />
+              <button type="button" class="button button-outline" (click)="detectGpsLocation('customer')">📍 GPS</button>
+            </div>
+          </label>
+
+          <label class="tr-field">
+            <span>{{ txt('નોંધ (વૈકલ્પિક)', 'नोट (वैकल्पिक)', 'Notes (Optional)') }}</span>
+            <textarea rows="2" [(ngModel)]="bookingNotes" name="bNotes" [placeholder]="txt('કામની વિગત...', 'काम का विवरण...', 'Work instructions...')"></textarea>
+          </label>
+
+          <!-- Transparent Price Breakdown -->
+          <div class="tr-price-breakdown">
+            <div><span>{{ txt('ટ્રેક્ટર ભાડું:', 'ट्रैक्टर किराया:', 'Tractor Rental:') }}</span><strong>₹{{ priceBreakdown().tractorPrice }}</strong></div>
+            <div><span>{{ txt('સાધનો ભાડું:', 'उपकरण किराया:', 'Equipment Rental:') }}</span><strong>₹{{ priceBreakdown().equipmentPrice }}</strong></div>
+            <div><span>{{ txt('ટ્રાન્સપોર્ટ / અંતર:', 'परिवहन / दूरी:', 'Transport / Distance:') }}</span><strong>₹{{ priceBreakdown().transportCharge }}</strong></div>
+            <div class="tr-total-row"><span>{{ txt('કુલ અંદાજિત રકમ:', 'कुल अनुमानित राशि:', 'Total Estimated Amount:') }}</span><strong>₹{{ priceBreakdown().total }}</strong></div>
+          </div>
+
+          <button type="button" class="button button-primary tr-full-btn" [disabled]="bookingSubmitting() || !tr.available" (click)="confirmBooking()">
+            {{ bookingSubmitting() ? txt('મોકલી રહ્યા છીએ...', 'भेज रहे हैं...', 'Sending Request...') : txt('✅ બુકિંગ કન્ફર્મ કરો', '✅ बुकिंग कन्फर्म करें', '✅ Confirm Booking') }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 4. CUSTOMER MY BOOKINGS                                   -->
+  <!-- ========================================================= -->
+  @if (view() === 'my-bookings') {
+    <section class="tr-card">
+      <div class="tr-toolbar">
+        <h2>📋 {{ txt('મારા ટ્રેક્ટર બુકિંગ', 'मेरी ट्रैक्टर बुकिंग', 'My Tractor Bookings') }}</h2>
+        <div class="tr-tab-pills">
+          <button type="button" [class.active]="myBookingFilter() === 'ALL'" (click)="myBookingFilter.set('ALL')">{{ txt('બધા', 'सभी', 'All') }}</button>
+          <button type="button" [class.active]="myBookingFilter() === 'PENDING'" (click)="myBookingFilter.set('PENDING')">{{ txt('પેન્ડિંગ', 'पेंडिंग', 'Pending') }}</button>
+          <button type="button" [class.active]="myBookingFilter() === 'ACTIVE'" (click)="myBookingFilter.set('ACTIVE')">{{ txt('ચાલુ / સ્વીકૃત', 'स्वीकृत / चालू', 'Active') }}</button>
+          <button type="button" [class.active]="myBookingFilter() === 'COMPLETED'" (click)="myBookingFilter.set('COMPLETED')">{{ txt('પૂર્ણ', 'पूर्ण', 'Completed') }}</button>
+          <button type="button" [class.active]="myBookingFilter() === 'CANCELLED'" (click)="myBookingFilter.set('CANCELLED')">{{ txt('રદ', 'रद्द', 'Cancelled') }}</button>
+        </div>
+      </div>
+
+      @if (filteredCustomerBookings().length === 0) {
+        <div class="tr-empty">
+          <p>{{ txt('આ વિભાગમાં કોઈ બુકિંગ નથી.', 'इस श्रेणी में कोई बुकिंग नहीं है।', 'No bookings in this category.') }}</p>
+        </div>
+      } @else {
+        <div class="tr-bookings-list">
+          @for (b of filteredCustomerBookings(); track b.bookingId) {
+            <article class="tr-booking-card">
+              <div class="tr-booking-head">
+                <div class="tr-booking-title">
+                  <img [src]="b.tractorPhoto || '/assets/images/crop-wheat.jpg'" [alt]="b.tractorName" />
+                  <div>
+                    <strong>{{ b.tractorName }} ({{ b.tractorBrand }} {{ b.tractorModel }})</strong>
+                    <small>👤 {{ b.ownerName }} · 📅 {{ b.bookingDate }} {{ b.startTime }} · {{ b.durationValue }} {{ unitLabel(b.durationUnit) }}</small>
+                    <small>📍 {{ b.farmLocation }} @if (b.distanceKm > 0) { · {{ b.distanceKm }} km }</small>
+                  </div>
+                </div>
+                <div class="tr-booking-right">
+                  <span class="tr-status-badge" [attr.data-status]="b.status">{{ b.status }}</span>
+                  <strong>₹{{ b.totalEstimatedAmount }}</strong>
+                </div>
+              </div>
+
+              @if (b.equipments.length > 0) {
+                <div class="tr-equip-chips">
+                  @for (eq of b.equipments; track $index) {
+                    <span>{{ equipmentLabel(eq.equipmentType) }} ({{ eq.equipmentName }})</span>
+                  }
+                </div>
+              }
+
+              <div class="tr-booking-actions">
+                @if (b.ownerMobileNumber) {
+                  <a class="button button-primary" [href]="'tel:' + b.ownerMobileNumber">
+                    <svg lucidePhone [size]="14"></svg> {{ txt('માલિકને ફોન કરો:', 'मालिक को कॉल करें:', 'Call Owner:') }} {{ b.ownerMobileNumber }}
+                  </a>
+                }
+                <a class="button button-outline" [href]="googleMapsRouteLink(b)" target="_blank" rel="noopener">
+                  <svg lucideMapPin [size]="14"></svg> {{ txt('રૂટ મેપ', 'रूट मैप', 'Route Map') }}
+                </a>
+                @if (b.status === 'PENDING' || b.status === 'ACCEPTED' || b.status === 'CONFIRMED') {
+                  <button type="button" class="button button-quiet" (click)="changeBookingStatus(b.bookingId, 'CANCELLED', 'Cancelled by customer')">
+                    <svg lucideX [size]="14"></svg> {{ txt('રદ કરો', 'रद्द करें', 'Cancel') }}
+                  </button>
+                }
+                @if (b.status === 'COMPLETED' && !b.reviewRating) {
+                  <button type="button" class="button button-outline" (click)="activeReviewBookingId.set(b.bookingId)">
+                    <svg lucideStar [size]="14"></svg> {{ txt('રેટિંગ આપો', 'रेटिंग दें', 'Rate Owner') }}
+                  </button>
+                }
+                @if (b.reviewRating) {
+                  <span class="tr-reviewed">⭐ {{ b.reviewRating }}/5</span>
+                }
+              </div>
+
+              @if (activeReviewBookingId() === b.bookingId) {
+                <div class="tr-review-box">
+                  <div class="tr-stars">
+                    @for (s of [1,2,3,4,5]; track s) {
+                      <button type="button" [class.filled]="reviewRating() >= s" (click)="reviewRating.set(s)">★</button>
+                    }
+                  </div>
+                  <input type="text" [(ngModel)]="reviewText" name="revText" [placeholder]="txt('તમારો અનુભવ લખો...', 'अनुभव लिखें...', 'Write your review...')" />
+                  <button type="button" class="button button-primary" (click)="submitReview(b.bookingId)">{{ txt('સબમિટ', 'सबमिट', 'Submit') }}</button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 5. OWNER DASHBOARD (ADD MY TRACTOR & MANAGE REQUESTS)     -->
+  <!-- ========================================================= -->
+  @if (view() === 'owner') {
+    <section class="tr-owner-shell">
+      <!-- KPI Summary -->
+      <div class="tr-kpi-grid">
+        <div class="tr-kpi"><small>{{ txt('કુલ ટ્રેક્ટર', 'कुल ट्रैक्टर', 'Total Tractors') }}</small><strong>{{ rentalService.ownerSummary().totalTractors }}</strong></div>
+        <div class="tr-kpi"><small>{{ txt('કુલ સાધનો', 'कुल उपकरण', 'Total Equipment') }}</small><strong>{{ rentalService.ownerSummary().totalEquipments }}</strong></div>
+        <div class="tr-kpi"><small>{{ txt('ઉપલબ્ધ', 'उपलब्ध', 'Available') }}</small><strong>{{ rentalService.ownerSummary().availableTractors }}</strong></div>
+        <div class="tr-kpi"><small>{{ txt('નવી રિક્વેસ્ટ', 'नई रिक्वेस्ट', 'New Requests') }}</small><strong>{{ rentalService.ownerSummary().pendingRequests }}</strong></div>
+        <div class="tr-kpi"><small>{{ txt('પૂર્ણ કામ', 'पूर्ण कार्य', 'Completed') }}</small><strong>{{ rentalService.ownerSummary().completedBookings }}</strong></div>
+        <div class="tr-kpi earnings"><small>{{ txt('કુલ કમાણી', 'कुल कमाई', 'Total Earnings') }}</small><strong>₹{{ rentalService.ownerSummary().totalRentalEarnings }}</strong></div>
+      </div>
+
+      <!-- Owner Sub-Navigation -->
+      <div class="tr-tab-pills">
+        <button type="button" [class.active]="ownerSection() === 'dashboard'" (click)="ownerSection.set('dashboard')">🚜 {{ txt('મારા ટ્રેક્ટર અને સાધનો', 'मेरे ट्रैक्टर व उपकरण', 'My Tractors & Equipment') }}</button>
+        <button type="button" [class.active]="ownerSection() === 'requests'" (click)="ownerSection.set('requests')">🔔 {{ txt('બુકિંગ રિક્વેસ્ટ', 'बुकिंग रिक्वेस्ट', 'Booking Requests') }} ({{ rentalService.ownerBookings().length }})</button>
+        <button type="button" [class.active]="ownerSection() === 'profile'" (click)="ownerSection.set('profile')">👤 {{ txt('માલિક પ્રોફાઇલ', 'मालिक प्रोफ़ाइल', 'Owner Profile') }}</button>
+        <button type="button" class="button button-primary" (click)="startNewTractor()"><svg lucidePlus [size]="15"></svg> {{ txt('નવું ટ્રેક્ટર ઉમેરો', 'नया ट्रैक्टर जोड़ें', 'Add Tractor') }}</button>
+      </div>
+
+      <!-- A. Owner Profile Form -->
+      @if (ownerSection() === 'profile') {
+        <form class="tr-card tr-form-stack" (ngSubmit)="saveOwnerProfile()">
+          <h3>👤 {{ txt('ટ્રેક્ટર માલિક પ્રોફાઇલ', 'ट्रैक्टर मालिक प्रोफ़ाइल', 'Equipment Owner Profile') }}</h3>
+          <div class="tr-form-grid">
+            <label class="tr-field"><span>{{ txt('પૂરું નામ', 'पूरा नाम', 'Full Name') }}</span><input type="text" [(ngModel)]="ownerFullName" name="oName" required /></label>
+            <label class="tr-field"><span>{{ txt('મોબાઇલ નંબર', 'मोबाइल नंबर', 'Mobile Number') }}</span><input type="tel" [(ngModel)]="ownerMobile" name="oMob" required /></label>
+            <label class="tr-field"><span>{{ txt('ગામ', 'गाँव', 'Village') }}</span><input type="text" [(ngModel)]="ownerVillage" name="oVil" required /></label>
+            <label class="tr-field"><span>{{ txt('તાલુકો', 'तालुका', 'Taluka') }}</span><input type="text" [(ngModel)]="ownerTaluka" name="oTal" /></label>
+            <label class="tr-field"><span>{{ txt('જિલ્લો', 'ज़िला', 'District') }}</span><input type="text" [(ngModel)]="ownerDistrict" name="oDist" /></label>
+            <label class="tr-field"><span>{{ txt('હાલનું લોકેશન', 'वर्तमान स्थान', 'Current Location') }}</span>
+              <div class="tr-loc-row">
+                <input type="text" [(ngModel)]="ownerCurrentLocation" name="oLoc" />
+                <button type="button" class="button button-outline" (click)="detectGpsLocation('owner')">📍 GPS</button>
+              </div>
+            </label>
+          </div>
+          <label class="tr-field"><span>{{ txt('સંપૂર્ણ સરનામું', 'पूरा पता', 'Complete Address') }}</span><textarea rows="2" [(ngModel)]="ownerFullAddress" name="oAddr"></textarea></label>
+          <div class="tr-form-grid">
+            <label class="tr-field"><span>{{ txt('પ્રોફાઇલ ફોટો', 'प्रोफ़ाइल फोटो', 'Profile Photo') }}</span><input type="file" accept="image/*" (change)="onFilesPicked($event, 'ownerPhoto')" /></label>
+            <label class="tr-checkbox-inline"><input type="checkbox" [(ngModel)]="ownerAadhaarVerified" name="oAadhaar" /><span>{{ txt('આધાર ચકાસાયેલ છે (ફક્ત સ્ટેટસ)', 'आधार सत्यापित (केवल स्टेटस)', 'Aadhaar Verified Status') }}</span></label>
+          </div>
+          <button type="submit" class="button button-primary">{{ txt('પ્રોફાઇલ સેવ કરો', 'प्रोफ़ाइल सहेजें', 'Save Owner Profile') }}</button>
+        </form>
+      }
+
+      <!-- B & D. Add / Edit Tractor Form -->
+      @if (ownerSection() === 'tractor-form') {
+        <form class="tr-card tr-form-stack" (ngSubmit)="saveTractor()">
+          <h3>🚜 {{ editingTractorId() ? txt('ટ્રેક્ટર સુધારો', 'ट्रैक्टर संपादित करें', 'Edit Tractor') : txt('નવું ટ્રેક્ટર રજીસ્ટર કરો', 'नया ट्रैक्टर रजिस्टर करें', 'Register New Tractor') }}</h3>
+          <div class="tr-form-grid">
+            <label class="tr-field"><span>{{ txt('ટ્રેક્ટર નામ', 'ट्रैक्टर नाम', 'Tractor Name') }}</span><input type="text" [(ngModel)]="trName" name="trName" required placeholder="Mahindra 575 DI XP" /></label>
+            <label class="tr-field"><span>{{ txt('બ્રાન્ડ', 'ब्रांड', 'Brand') }}</span>
+              <select [(ngModel)]="trBrand" name="trBrand">@for (b of brands; track b) { <option [value]="b">{{ b }}</option> }</select>
+            </label>
+            <label class="tr-field"><span>{{ txt('મોડેલ', 'मॉडल', 'Model') }}</span><input type="text" [(ngModel)]="trModel" name="trModel" required placeholder="575 DI" /></label>
+            <label class="tr-field"><span>{{ txt('હોર્સપાવર (HP)', 'हॉर्सपावर (HP)', 'Horsepower (HP)') }}</span><input type="number" [(ngModel)]="trHp" name="trHp" required min="15" /></label>
+            <label class="tr-field"><span>{{ txt('વર્ષ', 'वर्ष', 'Manufacturing Year') }}</span><input type="number" [(ngModel)]="trYear" name="trYear" /></label>
+            <label class="tr-field"><span>{{ txt('રજીસ્ટ્રેશન નંબર', 'रजिस्ट्रेशन नंबर', 'Registration Number') }}</span><input type="text" [(ngModel)]="trRegNumber" name="trReg" required placeholder="GJ-03-TR-4521" /></label>
+            <label class="tr-field"><span>{{ txt('ટ્રેક્ટર ભાડું (₹ / કલાક)', 'ट्रैक्टर किराया (₹/घंटा)', 'Base Hourly Rate (₹)') }}</span><input type="number" [(ngModel)]="trBaseRate" name="trRate" required min="0" /></label>
+            <label class="tr-field"><span>{{ txt('ઓછામાં ઓછા કલાક', 'न्यूनतम घंटे', 'Min Booking Hours') }}</span><input type="number" [(ngModel)]="trMinHours" name="trMinH" min="1" /></label>
+            <label class="tr-field"><span>{{ txt('પ્રતિ કિ.મી. ચાર્જ (₹)', 'प्रति किमी शुल्क (₹)', 'Per KM Charge (₹)') }}</span><input type="number" [(ngModel)]="trPerKmCharge" name="trKm" min="0" /></label>
+            <label class="tr-field"><span>{{ txt('ટ્રાન્સપોર્ટ ચાર્જ (₹)', 'परिवहन शुल्क (₹)', 'Transport Charge (₹)') }}</span><input type="number" [(ngModel)]="trTransportCharge" name="trTrans" min="0" /></label>
+          </div>
+          <label class="tr-field"><span>{{ txt('ટ્રેક્ટર વર્ણન અને શરતો', 'विवरण व शर्तें', 'Description & Rental Conditions') }}</span><textarea rows="2" [(ngModel)]="trDescription" name="trDesc"></textarea></label>
+          <div class="tr-form-grid">
+            <label class="tr-checkbox-inline"><input type="checkbox" [(ngModel)]="trAvailable" name="trAvail" /><span>{{ txt('ભાડા માટે ઉપલબ્ધ', 'किराए के लिए उपलब्ध', 'Available for Rent') }}</span></label>
+            <label class="tr-checkbox-inline"><input type="checkbox" [(ngModel)]="trOperatorIncluded" name="trOp" /><span>{{ txt('ડ્રાઇવર સામેલ', 'ड्राइवर शामिल', 'Operator Included') }}</span></label>
+            <label class="tr-checkbox-inline"><input type="checkbox" [(ngModel)]="trFuelIncluded" name="trFuel" /><span>{{ txt('ડીઝલ સામેલ', 'डीज़ल शामिल', 'Fuel Included') }}</span></label>
+          </div>
+          <label class="tr-field">
+            <span>{{ txt('ટ્રેક્ટર ફોટા અપલોડ કરો (બહુવિધ)', 'ट्रैक्टर फोटो अपलोड करें', 'Upload Tractor Photos (Multiple)') }}</span>
+            <input type="file" accept="image/*" multiple (change)="onFilesPicked($event, 'tractorPhotos')" />
+          </label>
+          @if (trPhotos.length > 0) {
+            <div class="tr-thumb-strip">
+              @for (ph of trPhotos; track $index) { <img [src]="ph" alt="Tractor preview" /> }
+            </div>
+          }
+          <div class="tr-confirm-actions">
+            <button type="submit" class="button button-primary">{{ txt('ટ્રેક્ટર સેવ કરો', 'ट्रैक्टर सहेजें', 'Save Tractor') }}</button>
+            <button type="button" class="button button-quiet" (click)="ownerSection.set('dashboard')">{{ txt('રદ કરો', 'रद्द करें', 'Cancel') }}</button>
+          </div>
+        </form>
+      }
+
+      <!-- C & E. My Tractors Management Cards -->
+      @if (ownerSection() === 'dashboard') {
+        @if (rentalService.myTractors().length === 0) {
+          <div class="tr-card tr-empty">
+            <span>🚜</span>
+            <p>{{ txt('તમે હજી કોઈ ટ્રેક્ટર ઉમેર્યું નથી. નવું ટ્રેક્ટર ઉમેરીને ભાડાની કમાણી શરૂ કરો.', 'आपने अभी कोई ट्रैक्टर नहीं जोड़ा है।', 'You have not registered any tractor yet.') }}</p>
+            <button type="button" class="button button-primary" (click)="startNewTractor()">{{ txt('+ પહેલું ટ્રેક્ટર ઉમેરો', '+ पहला ट्रैक्टर जोड़ें', '+ Add Your First Tractor') }}</button>
+          </div>
+        } @else {
+          <div class="tr-bookings-list">
+            @for (tr of rentalService.myTractors(); track tr.tractorId) {
+              <article class="tr-card">
+                <div class="tr-booking-head">
+                  <div class="tr-booking-title">
+                    <img [src]="tr.photos[0] || '/assets/images/crop-wheat.jpg'" [alt]="tr.tractorName" />
+                    <div>
+                      <strong>{{ tr.tractorName }} ({{ tr.brand }} {{ tr.model }} · {{ tr.horsepower }} HP)</strong>
+                      <small>{{ tr.registrationNumber }} · ₹{{ tr.baseHourlyRate }}/hr · {{ tr.equipments.length }} {{ txt('સાધનો', 'उपकरण', 'Attachments') }}</small>
+                    </div>
+                  </div>
+                  <div class="tr-top-actions">
+                    <button type="button" class="tr-pill-btn" [class.active]="tr.available" (click)="rentalService.toggleTractorAvailability(tr.tractorId).subscribe()">
+                      {{ tr.available ? '🟢 ' + txt('ઉપલબ્ધ', 'उपलब्ध', 'Available') : '⚪ ' + txt('બંધ', 'बंद', 'Unavailable') }}
+                    </button>
+                    <button type="button" class="button button-outline" (click)="openEquipmentForm(tr.tractorId)">
+                      <svg lucidePlus [size]="14"></svg> {{ txt('સાધન ઉમેરો', 'उपकरण जोड़ें', 'Add Equipment') }}
+                    </button>
+                    <button type="button" class="icon-button" (click)="editTractor(tr)" aria-label="Edit"><svg lucidePencil [size]="15"></svg></button>
+                    <button type="button" class="icon-button" (click)="rentalService.deleteTractor(tr.tractorId).subscribe()" aria-label="Delete"><svg lucideTrash [size]="15"></svg></button>
+                  </div>
+                </div>
+
+                @if (tr.equipments.length > 0) {
+                  <div class="tr-owner-equip-list">
+                    @for (eq of tr.equipments; track eq.equipmentId) {
+                      <div class="tr-owner-equip-row">
+                        <span>{{ equipmentLabel(eq.equipmentType) }} · <strong>{{ eq.equipmentName }}</strong></span>
+                        <span>₹{{ eq.rentalPrice }} / {{ unitLabel(eq.pricingUnit) }}</span>
+                        <div class="tr-top-actions">
+                          <button type="button" class="icon-button" (click)="openEquipmentForm(tr.tractorId, eq)"><svg lucidePencil [size]="13"></svg></button>
+                          <button type="button" class="icon-button" (click)="rentalService.deleteEquipment(tr.tractorId, eq.equipmentId).subscribe()"><svg lucideTrash [size]="13"></svg></button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      }
+
+      <!-- Manage Incoming Booking Requests -->
+      @if (ownerSection() === 'requests') {
+        <div class="tr-card">
+          <h3>🔔 {{ txt('આવતી બુકિંગ રિક્વેસ્ટ અને ઇતિહાસ', 'आने वाली बुकिंग रिक्वेस्ट व इतिहास', 'Incoming Booking Requests & History') }}</h3>
+          @if (rentalService.ownerBookings().length === 0) {
+            <div class="tr-empty">{{ txt('હજી સુધી કોઈ બુકિંગ રિક્વેસ્ટ આવી નથી.', 'अभी तक कोई बुकिंग रिक्वेस्ट नहीं आई है।', 'No booking requests received yet.') }}</div>
+          } @else {
+            <div class="tr-bookings-list">
+              @for (b of rentalService.ownerBookings(); track b.bookingId) {
+                <article class="tr-booking-card">
+                  <div class="tr-booking-head">
+                    <div>
+                      <strong>#{{ b.bookingId }} · {{ b.customerName }} · {{ b.tractorName }}</strong>
+                      <small>📅 {{ b.bookingDate }} {{ b.startTime }} · {{ b.durationValue }} {{ unitLabel(b.durationUnit) }} · 📍 {{ b.farmLocation }}</small>
+                    </div>
+                    <div class="tr-booking-right">
+                      <span class="tr-status-badge" [attr.data-status]="b.status">{{ b.status }}</span>
+                      <strong>₹{{ b.totalEstimatedAmount }}</strong>
+                    </div>
+                  </div>
+                  <div class="tr-booking-actions">
+                    @if (b.status === 'PENDING') {
+                      <button type="button" class="button button-primary" (click)="changeBookingStatus(b.bookingId, 'ACCEPTED', 'Accepted by owner')">
+                        <svg lucideCheck [size]="14"></svg> {{ txt('સ્વીકારો', 'स्वीकारें', 'Accept') }}
+                      </button>
+                      <button type="button" class="button button-quiet" (click)="changeBookingStatus(b.bookingId, 'REJECTED', 'Rejected by owner')">
+                        <svg lucideX [size]="14"></svg> {{ txt('ના પાડો', 'अस्वीकारें', 'Reject') }}
+                      </button>
+                    }
+                    @if (b.customerMobileNumber && (b.status === 'ACCEPTED' || b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS')) {
+                      <a class="button button-outline" [href]="'tel:' + b.customerMobileNumber">
+                        <svg lucidePhone [size]="14"></svg> {{ txt('ખેડૂતને ફોન કરો:', 'किसान को कॉल करें:', 'Call Customer:') }} {{ b.customerMobileNumber }}
+                      </a>
+                    }
+                    @if (b.status === 'ACCEPTED' || b.status === 'CONFIRMED') {
+                      <button type="button" class="button button-primary" (click)="changeBookingStatus(b.bookingId, 'IN_PROGRESS', 'Work started at farm')">
+                        ⚙️ {{ txt('કામ શરૂ કરો', 'काम शुरू करें', 'Mark In Progress') }}
+                      </button>
+                    }
+                    @if (b.status === 'IN_PROGRESS') {
+                      <button type="button" class="button button-primary" (click)="changeBookingStatus(b.bookingId, 'COMPLETED', 'Work completed')">
+                        ✅ {{ txt('કામ પૂર્ણ થયું', 'काम पूरा हुआ', 'Mark Completed') }}
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Equipment Add / Edit Modal -->
+  @if (equipmentModalTractorId() !== null) {
+    <div class="modal-backdrop" (click)="equipmentModalTractorId.set(null)">
+      <section class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-heading">
+          <h2>⚙️ {{ editingEquipmentId() ? txt('સાધન સુધારો', 'उपकरण संपादित करें', 'Edit Equipment') : txt('નવું સાધન ઉમેરો', 'नया उपकरण जोड़ें', 'Add Tractor Equipment') }}</h2>
+          <button type="button" class="icon-button" (click)="equipmentModalTractorId.set(null)"><svg lucideX [size]="18"></svg></button>
+        </div>
+        <form class="tr-form-stack" (ngSubmit)="saveEquipment()">
+          <label class="tr-field"><span>{{ txt('સાધનનો પ્રકાર', 'उपकरण प्रकार', 'Equipment Type') }}</span>
+            <select [(ngModel)]="eqType" name="eqType">
+              @for (et of equipmentTypes; track et.type) { <option [value]="et.type">{{ et.icon }} {{ txt(et.gu, et.hi, et.en) }}</option> }
+            </select>
+          </label>
+          <label class="tr-field"><span>{{ txt('સાધનનું નામ', 'उपकरण का नाम', 'Equipment Name') }}</span><input type="text" [(ngModel)]="eqName" name="eqName" required placeholder="Shaktiman Rotavator 6ft" /></label>
+          <div class="tr-form-grid">
+            <label class="tr-field"><span>{{ txt('ભાડું (₹)', 'किराया (₹)', 'Rental Price (₹)') }}</span><input type="number" [(ngModel)]="eqPrice" name="eqPrice" required min="0" /></label>
+            <label class="tr-field"><span>{{ txt('એકમ', 'इकाई', 'Pricing Unit') }}</span>
+              <select [(ngModel)]="eqUnit" name="eqUnit">
+                <option value="PER_HOUR">{{ txt('પ્રતિ કલાક', 'प्रति घंटा', 'Per Hour') }}</option>
+                <option value="PER_DAY">{{ txt('પ્રતિ દિવસ', 'प्रति दिन', 'Per Day') }}</option>
+                <option value="PER_ACRE">{{ txt('પ્રતિ એકર', 'प्रति एकड़', 'Per Acre') }}</option>
+                <option value="PER_KM">{{ txt('પ્રતિ કિ.મી.', 'प्रति किमी', 'Per KM') }}</option>
+              </select>
+            </label>
+          </div>
+          <label class="tr-field"><span>{{ txt('વર્ણન', 'विवरण', 'Description') }}</span><input type="text" [(ngModel)]="eqDescription" name="eqDesc" /></label>
+          <label class="tr-field"><span>{{ txt('સાધન ફોટો', 'उपकरण फोटो', 'Equipment Photo') }}</span><input type="file" accept="image/*" (change)="onFilesPicked($event, 'equipmentPhoto')" /></label>
+          <label class="tr-checkbox-inline"><input type="checkbox" [(ngModel)]="eqAvailable" name="eqAvail" /><span>{{ txt('ઉપલબ્ધ છે', 'उपलब्ध है', 'Available') }}</span></label>
+          <button type="submit" class="button button-primary">{{ txt('સાધન સેવ કરો', 'उपकरण सहेजें', 'Save Equipment') }}</button>
+        </form>
+      </section>
+    </div>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 6. NOTIFICATIONS                                          -->
+  <!-- ========================================================= -->
+  @if (view() === 'notifications') {
+    <section class="tr-card">
+      <h2>🔔 {{ txt('ટ્રેક્ટર બુકિંગ સૂચનાઓ', 'ट्रैक्टर बुकिंग सूचनाएँ', 'Tractor Booking Notifications') }}</h2>
+      @if (rentalService.notifications().length === 0) {
+        <div class="tr-empty">{{ txt('કોઈ નવી સૂચના નથી.', 'कोई नई सूचना नहीं है।', 'No notifications yet.') }}</div>
+      } @else {
+        <div class="tr-bookings-list">
+          @for (n of rentalService.notifications(); track n.notificationId) {
+            <article class="tr-notif-row" [class.unread]="!n.read" (click)="rentalService.markNotificationRead(n.notificationId).subscribe()">
+              <div>
+                <strong>{{ n.title }}</strong>
+                <p>{{ n.message }}</p>
+              </div>
+              @if (!n.read) { <span class="tr-badge">NEW</span> }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</section>

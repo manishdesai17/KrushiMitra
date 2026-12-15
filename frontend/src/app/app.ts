@@ -299,26 +299,31 @@ export class App implements OnInit {
   protected readonly marketError = signal('');
   protected readonly marketCompareKeys = signal<string[]>([]);
   protected readonly marketCropChoices = [
-    { value: 'Cotton', gu: 'કપાસ', hi: 'कपास', en: 'Cotton', icon: '🌿', image: '/assets/images/crop-cotton.jpg' },
-    { value: 'Groundnut', gu: 'મગફળી', hi: 'मूँगफली', en: 'Groundnut', icon: '🥜', image: '/assets/images/crop-groundnut.jpg' },
-    { value: 'Wheat', gu: 'ઘઉં', hi: 'गेहूँ', en: 'Wheat', icon: '🌾', image: '/assets/images/crop-wheat.jpg' },
-    { value: 'Paddy(Dhan)(Common)', gu: 'ડાંગર', hi: 'धान', en: 'Paddy (Rice)', icon: '🌾', image: '/assets/images/crop-rice.jpg' },
-    { value: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔', image: '/assets/images/crop-potato.jpg' },
-    { value: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅', image: '/assets/images/crop-onion.jpg' },
-    { value: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅', image: '/assets/images/crop-tomato.jpg' },
-    { value: 'Cummin Seed(Jeera)', gu: 'જીરું', hi: 'जीरा', en: 'Cumin (Jeera)', icon: '🌱', image: '/assets/images/crop-cumin.jpg' },
-    { value: 'Castor Seed', gu: 'એરંડા', hi: 'अरंडी', en: 'Castor Seed', icon: '🌿', image: '/assets/images/crop-castor.jpg' },
-    { value: 'Maize', gu: 'મકાઈ', hi: 'मक्का', en: 'Maize', icon: '🌽', image: '/assets/images/crop-maize.jpg' },
-    { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️', image: '/assets/images/crop-chilli.jpg' },
-    { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆', image: '/assets/images/crop-brinjal.jpg' },
-    { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘', image: '/assets/images/crop-soybean.jpg' },
-    { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼', image: '/assets/images/crop-mustard.jpg' },
-    { value: 'Garlic', gu: 'લસણ', hi: 'लहसुन', en: 'Garlic', icon: '🧄', image: '/assets/images/crop-garlic.jpg' }
+    { value: 'Cotton', gu: 'કપાસ', hi: 'कपास', en: 'Cotton', icon: '🌿', image: '/assets/images/crop-cotton.jpg', refKg: 76 },
+    { value: 'Groundnut', gu: 'મગફળી', hi: 'मूँगफली', en: 'Groundnut', icon: '🥜', image: '/assets/images/crop-groundnut.jpg', refKg: 65 },
+    { value: 'Wheat', gu: 'ઘઉં', hi: 'गेहूँ', en: 'Wheat', icon: '🌾', image: '/assets/images/crop-wheat.jpg', refKg: 26 },
+    { value: 'Paddy(Dhan)(Common)', gu: 'ડાંગર', hi: 'धान', en: 'Paddy (Rice)', icon: '🌾', image: '/assets/images/crop-rice.jpg', refKg: 28 },
+    { value: 'Potato', gu: 'બટાકા', hi: 'आलू', en: 'Potato', icon: '🥔', image: '/assets/images/crop-potato.jpg', refKg: 18 },
+    { value: 'Onion', gu: 'ડુંગળી', hi: 'प्याज', en: 'Onion', icon: '🧅', image: '/assets/images/crop-onion.jpg', refKg: 22 },
+    { value: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर', en: 'Tomato', icon: '🍅', image: '/assets/images/crop-tomato.jpg', refKg: 25 },
+    { value: 'Cummin Seed(Jeera)', gu: 'જીરું', hi: 'जीरा', en: 'Cumin (Jeera)', icon: '🌱', image: '/assets/images/crop-cumin.jpg', refKg: 260 },
+    { value: 'Castor Seed', gu: 'એરંડા', hi: 'अरंडी', en: 'Castor Seed', icon: '🌿', image: '/assets/images/crop-castor.jpg', refKg: 63 },
+    { value: 'Maize', gu: 'મકાઈ', hi: 'मक्का', en: 'Maize', icon: '🌽', image: '/assets/images/crop-maize.jpg', refKg: 23 },
+    { value: 'Green Chilli', gu: 'લીલા મરચા', hi: 'हरी मिर्च', en: 'Green Chilli', icon: '🌶️', image: '/assets/images/crop-chilli.jpg', refKg: 45 },
+    { value: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन', en: 'Brinjal', icon: '🍆', image: '/assets/images/crop-brinjal.jpg', refKg: 24 },
+    { value: 'Soyabean', gu: 'સોયાબીન', hi: 'सोयाबीन', en: 'Soyabean', icon: '🫘', image: '/assets/images/crop-soybean.jpg', refKg: 46 },
+    { value: 'Mustard', gu: 'રાયડો', hi: 'सरसों', en: 'Mustard', icon: '🌼', image: '/assets/images/crop-mustard.jpg', refKg: 58 },
+    { value: 'Garlic', gu: 'લસણ', hi: 'लहसुन', en: 'Garlic', icon: '🧄', image: '/assets/images/crop-garlic.jpg', refKg: 110 },
+    { value: 'Banana', gu: 'કેળા', hi: 'केला', en: 'Banana', icon: '🍌', image: '/assets/images/crop-banana.jpg', refKg: 20 },
+    { value: 'Mango', gu: 'કેરી', hi: 'आम', en: 'Mango', icon: '🥭', image: '/assets/images/crop-mango.jpg', refKg: 75 },
+    { value: 'Gram Raw(Chholia)', gu: 'ચણા', hi: 'चना', en: 'Chickpea', icon: '🫘', image: '/assets/images/crop-chickpea.jpg', refKg: 62 },
+    { value: 'Arhar (Tur/Red Gram)(Whole)', gu: 'તુવેર', hi: 'अरहर', en: 'Pigeon Pea (Tur)', icon: '🫘', image: '/assets/images/crop-pigeon-pea.jpg', refKg: 88 },
+    { value: 'Sesamum(Sesame,Gingelly,Til)', gu: 'તલ', hi: 'तिल', en: 'Sesame (Til)', icon: '🌱', image: '/assets/images/crop-sesame.jpg', refKg: 130 }
   ] as const;
   protected readonly marketBoardPrices = signal<MarketPrice[]>([]);
   protected readonly marketBoardLoading = signal(false);
   protected readonly marketDetailOpen = signal(false);
-  protected readonly marketWeightUnit = signal<'qtl' | 'mann20' | 'kg1' | 'g500' | 'g100'>('qtl');
+  protected readonly marketWeightUnit = signal<'qtl' | 'mann20' | 'kg1' | 'g500' | 'g100'>('kg1');
   protected readonly marketBoardSearch = signal('');
   protected readonly marketFiltersOpen = signal(false);
   protected readonly primaryNavItems = computed(() => [
@@ -344,9 +349,10 @@ export class App implements OnInit {
   protected readonly marketStockBoard = computed(() => {
     const live = this.marketBoardPrices();
     const q = this.marketBoardSearch().trim().toLowerCase();
-    return this.marketCropChoices
-      .filter(c => !q || `${c.gu} ${c.hi} ${c.en} ${c.value}`.toLowerCase().includes(q))
-      .map(crop => {
+    const filtered = this.marketCropChoices
+      .filter(c => !q || `${c.gu} ${c.hi} ${c.en} ${c.value}`.toLowerCase().includes(q));
+    const list = q ? filtered : filtered.slice(0, 10);
+    return list.map(crop => {
         const searchKey = crop.value.split('(')[0].trim().toLowerCase();
         const matches = live.filter(item => {
           const comm = (item.commodity || '').toLowerCase();
@@ -355,13 +361,22 @@ export class App implements OnInit {
         const best = matches[0] ?? null;
         const modal = best ? (best.modalPrice ?? best.reportedPrice) : null;
         const perKg = modal !== null ? Number((modal / 100).toFixed(1)) : null;
+        const displayKg = perKg !== null ? perKg : crop.refKg;
+        const displayQtl = modal !== null ? Math.round(modal) : crop.refKg * 100;
+        const min = best?.minPrice ?? null;
+        const max = best?.maxPrice ?? null;
+        const mid = min !== null && max !== null ? (min + max) / 2 : null;
+        const pctDiff = mid && modal ? Number((((modal - mid) / mid) * 100).toFixed(1)) : 0;
         return {
           crop,
           best,
           modal,
           perKg,
-          min: best?.minPrice ?? null,
-          max: best?.maxPrice ?? null,
+          displayKg,
+          displayQtl,
+          pctDiff,
+          min,
+          max,
           market: best?.market ?? '',
           district: best?.district || best?.state || '',
           date: best?.arrivalDate ?? '',

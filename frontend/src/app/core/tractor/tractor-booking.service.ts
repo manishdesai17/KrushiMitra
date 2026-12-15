@@ -1,564 +1,532 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, catchError, of, tap } from 'rxjs';
+import { AppConfigService } from '../config/app-config.service';
 
-export type TractorImplementType =
-  | 'rotavator'
-  | 'plough'
-  | 'seed-drill'
-  | 'trolley'
-  | 'harvester'
-  | 'sprayer';
+export type EquipmentType =
+  | 'TROLLEY'
+  | 'CULTIVATOR'
+  | 'ROTAVATOR'
+  | 'PLOUGH'
+  | 'SEED_DRILL'
+  | 'THRESHER'
+  | 'HARROW'
+  | 'KALTI'
+  | 'SPRAYER'
+  | 'OTHER';
 
-export type TractorBookingStatus =
-  | 'searching'
-  | 'accepted'
-  | 'arrived'
-  | 'in_progress'
-  | 'completed'
-  | 'cancelled';
+export type PricingUnit = 'PER_HOUR' | 'PER_DAY' | 'PER_ACRE' | 'PER_KM';
 
-export interface ImplementOption {
-  type: TractorImplementType;
+export type BookingStatus =
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'REJECTED'
+  | 'CONFIRMED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export interface EquipmentTypeMeta {
+  type: EquipmentType;
   gu: string;
   hi: string;
   en: string;
   icon: string;
-  defaultRatePerHour: number;
-  defaultRatePerAcre: number;
 }
 
-export const TRACTOR_IMPLEMENTS: ImplementOption[] = [
-  { type: 'rotavator', gu: 'રોટાવેટર', hi: 'रोटावेटर', en: 'Rotavator', icon: '⚙️', defaultRatePerHour: 850, defaultRatePerAcre: 1100 },
-  { type: 'plough', gu: 'હળ / કલ્ટિવેટર', hi: 'हल / कल्टीवेटर', en: 'Plough / Cultivator', icon: '🚜', defaultRatePerHour: 700, defaultRatePerAcre: 900 },
-  { type: 'seed-drill', gu: 'વાવણીયો (સીડ ડ્રિલ)', hi: 'सीड ड्रिल (बुवाई)', en: 'Seed Drill', icon: '🌱', defaultRatePerHour: 750, defaultRatePerAcre: 950 },
-  { type: 'trolley', gu: 'ટ્રોલી (માલ વહન)', hi: 'ट्रॉली (ढुलाई)', en: 'Trolley Transport', icon: '🛞', defaultRatePerHour: 650, defaultRatePerAcre: 650 },
-  { type: 'harvester', gu: 'હાર્વેસ્ટર / થ્રેશર', hi: 'हार्वेस्टर / थ्रेशर', en: 'Harvester / Thresher', icon: '🌾', defaultRatePerHour: 1400, defaultRatePerAcre: 1800 },
-  { type: 'sprayer', gu: 'સ્પ્રેયર પંપ', hi: 'स्प्रेयर पंप', en: 'Boom Sprayer', icon: '💧', defaultRatePerHour: 600, defaultRatePerAcre: 500 }
+export const EQUIPMENT_TYPES: EquipmentTypeMeta[] = [
+  { type: 'TROLLEY', gu: 'ટ્રોલી', hi: 'ट्रॉली', en: 'Trolley', icon: '🛞' },
+  { type: 'CULTIVATOR', gu: 'કલ્ટીવેટર', hi: 'कल्टीवेटर', en: 'Cultivator', icon: '🚜' },
+  { type: 'ROTAVATOR', gu: 'રોટાવેટર', hi: 'रोटावेटर', en: 'Rotavator', icon: '⚙️' },
+  { type: 'PLOUGH', gu: 'હળ', hi: 'हल', en: 'Plough', icon: '🪵' },
+  { type: 'SEED_DRILL', gu: 'સીડ ડ્રિલ', hi: 'सीड ड्रिल', en: 'Seed Drill', icon: '🌱' },
+  { type: 'THRESHER', gu: 'થ્રેશર', hi: 'थ्रेशर', en: 'Thresher', icon: '🌾' },
+  { type: 'HARROW', gu: 'હેરો', hi: 'हैरो', en: 'Harrow', icon: '🪓' },
+  { type: 'KALTI', gu: 'કલ્ટી', hi: 'कल्टी', en: 'Kalti', icon: '🔧' },
+  { type: 'SPRAYER', gu: 'સ્પ્રેયર', hi: 'स्प्रेयर', en: 'Sprayer', icon: '💧' },
+  { type: 'OTHER', gu: 'અન્ય સાધન', hi: 'अन्य उपकरण', en: 'Other Equipment', icon: '🧰' }
 ];
 
-export interface TractorListing {
-  id: string;
-  ownerName: string;
-  phone: string;
-  model: string;
-  hp: number;
-  plateNumber: string;
+export const TRACTOR_BRANDS = [
+  'Mahindra',
+  'Swaraj',
+  'Sonalika',
+  'John Deere',
+  'Massey Ferguson',
+  'New Holland',
+  'Kubota',
+  'Eicher',
+  'Farmtrac',
+  'Powertrac',
+  'Other'
+];
+
+export interface OwnerProfile {
+  ownerId: number;
+  farmerId: number;
+  fullName: string;
+  profilePhoto: string | null;
+  mobileNumber: string;
+  village: string;
+  taluka: string | null;
+  district: string | null;
+  fullAddress: string | null;
+  currentLocation: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  aadhaarVerified: boolean;
+  averageRating: number;
+  totalRatings: number;
+}
+
+export interface OwnerProfileRequest {
+  fullName: string;
+  profilePhoto: string | null;
+  mobileNumber: string;
   village: string;
   taluka: string;
   district: string;
-  implements: TractorImplementType[];
-  ratePerHour: number;
-  ratePerAcre: number;
-  rating: number;
-  totalTrips: number;
-  online: boolean;
-  mapX: number;
-  mapY: number;
-  distanceKm: number;
-  etaMinutes: number;
-  isUserOwned: boolean;
+  fullAddress: string;
+  currentLocation: string;
+  latitude: number | null;
+  longitude: number | null;
+  aadhaarVerified: boolean;
+}
+
+export interface TractorEquipment {
+  equipmentId: number;
+  tractorId: number;
+  equipmentType: EquipmentType;
+  equipmentName: string;
+  photoUrl: string | null;
+  description: string | null;
+  rentalPrice: number;
+  comboHourlyRate: number | null;
+  pricingUnit: PricingUnit;
+  available: boolean;
+}
+
+export interface TractorEquipmentRequest {
+  equipmentType: EquipmentType;
+  equipmentName: string;
+  photoUrl: string | null;
+  description: string;
+  rentalPrice: number;
+  comboHourlyRate: number | null;
+  pricingUnit: PricingUnit;
+  available: boolean;
+}
+
+export interface TractorItem {
+  tractorId: number;
+  ownerId: number;
+  ownerFarmerId: number;
+  tractorName: string;
+  brand: string;
+  model: string;
+  horsepower: number;
+  manufacturingYear: number | null;
+  registrationNumber: string;
+  description: string | null;
+  available: boolean;
+  baseHourlyRate: number;
+  minBookingHours: number;
+  extraHourlyCharge: number;
+  perKmCharge: number;
+  transportCharge: number;
+  operatorIncluded: boolean;
+  fuelIncluded: boolean;
+  rentalConditions: string | null;
+  currentLocation: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  distanceKm: number | null;
+  ownerName: string;
+  ownerPhoto: string | null;
+  ownerRating: number;
+  ownerTotalRatings: number;
+  ownerVillage: string;
+  ownerTaluka: string | null;
+  ownerDistrict: string | null;
+  ownerAadhaarVerified: boolean;
+  photos: string[];
+  equipments: TractorEquipment[];
+}
+
+export interface TractorRequest {
+  tractorName: string;
+  brand: string;
+  model: string;
+  horsepower: number;
+  manufacturingYear: number | null;
+  registrationNumber: string;
+  description: string;
+  available: boolean;
+  baseHourlyRate: number;
+  minBookingHours: number;
+  extraHourlyCharge: number;
+  perKmCharge: number;
+  transportCharge: number;
+  operatorIncluded: boolean;
+  fuelIncluded: boolean;
+  rentalConditions: string;
+  currentLocation: string;
+  latitude: number | null;
+  longitude: number | null;
+  photos: string[];
 }
 
 export interface TractorBooking {
-  id: string;
-  farmerName: string;
-  farmerPhone: string;
-  farmName: string;
-  village: string;
-  implement: TractorImplementType;
-  hours: number;
-  acres: number;
-  estimatedFare: number;
-  status: TractorBookingStatus;
-  pin: string;
-  createdAt: string;
-  scheduledFor: string;
-  tractorId: string | null;
+  bookingId: number;
+  tractorId: number;
+  tractorName: string;
+  tractorBrand: string;
   tractorModel: string;
-  driverName: string;
-  driverPhone: string;
-  plateNumber: string;
-  driverRating: number;
-  etaMinutes: number;
-  distanceKm: number;
-  driverX: number;
-  driverY: number;
-  pickupX: number;
-  pickupY: number;
-  rating: number | null;
-  feedback: string;
-}
-
-export interface RegisterTractorInput {
+  tractorPhoto: string | null;
+  ownerId: number;
+  ownerFarmerId: number | null;
   ownerName: string;
-  phone: string;
-  model: string;
-  hp: number;
-  plateNumber: string;
-  village: string;
-  taluka: string;
-  district: string;
-  implements: TractorImplementType[];
-  ratePerHour: number;
-  ratePerAcre: number;
+  ownerMobileNumber: string | null;
+  customerFarmerId: number;
+  customerName: string;
+  customerMobileNumber: string | null;
+  bookingDate: string;
+  startTime: string;
+  durationValue: number;
+  durationUnit: PricingUnit;
+  farmLocation: string;
+  customerLat: number | null;
+  customerLng: number | null;
+  tractorLat: number | null;
+  tractorLng: number | null;
+  distanceKm: number;
+  tractorPriceSnapshot: number;
+  equipmentPriceSnapshot: number;
+  transportChargeSnapshot: number;
+  totalEstimatedAmount: number;
+  status: BookingStatus;
+  notes: string | null;
+  cancellationReason: string | null;
+  createdAt: string;
+  equipments: {
+    equipmentId: number;
+    equipmentName: string;
+    equipmentType: EquipmentType;
+    pricingUnit: PricingUnit;
+    unitPrice: number;
+  }[];
+  statusHistory: {
+    status: BookingStatus;
+    note: string | null;
+    createdAt: string;
+  }[];
+  reviewRating: number | null;
+  reviewText: string | null;
 }
 
-export interface CreateBookingInput {
-  farmerName: string;
-  farmerPhone: string;
-  farmName: string;
-  village: string;
-  implement: TractorImplementType;
-  hours: number;
-  acres: number;
-  scheduledFor?: string;
-  preferredTractorId?: string | null;
+export interface CreateBookingRequest {
+  tractorId: number;
+  equipmentIds: number[];
+  bookingDate: string;
+  startTime: string;
+  durationValue: number;
+  durationUnit: PricingUnit;
+  farmLocation: string;
+  customerLat: number | null;
+  customerLng: number | null;
+  notes: string;
 }
 
-const TRACTORS_STORAGE_KEY = 'km_tractors_v1';
-const BOOKINGS_STORAGE_KEY = 'km_tractor_bookings_v1';
+export interface TractorNotification {
+  notificationId: number;
+  recipientFarmerId: number;
+  bookingId: number | null;
+  title: string;
+  message: string;
+  notificationType: string;
+  read: boolean;
+  createdAt: string;
+}
 
-const SEED_TRACTORS: TractorListing[] = [
-  {
-    id: 'tr-seed-1',
-    ownerName: 'રમેશભાઈ પટેલ',
-    phone: '9825011223',
-    model: 'Mahindra 575 DI XP Plus',
-    hp: 47,
-    plateNumber: 'GJ-03-TR-4521',
-    village: 'જેતપુર',
-    taluka: 'જેતપુર',
-    district: 'રાજકોટ',
-    implements: ['rotavator', 'plough', 'seed-drill', 'trolley'],
-    ratePerHour: 800,
-    ratePerAcre: 1050,
-    rating: 4.9,
-    totalTrips: 142,
-    online: true,
-    mapX: 22,
-    mapY: 28,
-    distanceKm: 1.8,
-    etaMinutes: 6,
-    isUserOwned: false
-  },
-  {
-    id: 'tr-seed-2',
-    ownerName: 'મહેશભાઈ આહીર',
-    phone: '9879044556',
-    model: 'John Deere 5050D',
-    hp: 50,
-    plateNumber: 'GJ-11-TR-7890',
-    village: 'ગોંડલ રોડ',
-    taluka: 'ગોંડલ',
-    district: 'રાજકોટ',
-    implements: ['rotavator', 'harvester', 'plough'],
-    ratePerHour: 900,
-    ratePerAcre: 1150,
-    rating: 4.8,
-    totalTrips: 98,
-    online: true,
-    mapX: 76,
-    mapY: 24,
-    distanceKm: 2.6,
-    etaMinutes: 9,
-    isUserOwned: false
-  },
-  {
-    id: 'tr-seed-3',
-    ownerName: 'કાળુભાઈ ચૌધરી',
-    phone: '9909933445',
-    model: 'Swaraj 744 FE',
-    hp: 48,
-    plateNumber: 'GJ-02-TR-3108',
-    village: 'પાટણવાવ',
-    taluka: 'ધોરાજી',
-    district: 'રાજકોટ',
-    implements: ['plough', 'seed-drill', 'sprayer', 'trolley'],
-    ratePerHour: 720,
-    ratePerAcre: 920,
-    rating: 4.7,
-    totalTrips: 76,
-    online: true,
-    mapX: 80,
-    mapY: 74,
-    distanceKm: 3.4,
-    etaMinutes: 12,
-    isUserOwned: false
-  },
-  {
-    id: 'tr-seed-4',
-    ownerName: 'હરેશભાઈ જાડેજા',
-    phone: '9724055667',
-    model: 'Sonalika DI 750 III',
-    hp: 55,
-    plateNumber: 'GJ-10-TR-9012',
-    village: 'કાલાવડ',
-    taluka: 'કાલાવડ',
-    district: 'જામનગર',
-    implements: ['harvester', 'rotavator', 'trolley'],
-    ratePerHour: 950,
-    ratePerAcre: 1250,
-    rating: 4.9,
-    totalTrips: 210,
-    online: true,
-    mapX: 18,
-    mapY: 76,
-    distanceKm: 4.1,
-    etaMinutes: 14,
-    isUserOwned: false
-  }
-];
+export interface OwnerDashboardSummary {
+  totalTractors: number;
+  totalEquipments: number;
+  availableTractors: number;
+  unavailableTractors: number;
+  pendingRequests: number;
+  acceptedBookings: number;
+  completedBookings: number;
+  cancelledBookings: number;
+  totalRentalEarnings: number;
+}
+
+export interface TractorListFilters {
+  lat?: number | null;
+  lng?: number | null;
+  brand?: string;
+  minHp?: number | null;
+  equipmentType?: string;
+  availableOnly?: boolean;
+  sortBy?: 'nearest' | 'lowest_price' | 'rating';
+}
 
 @Injectable({ providedIn: 'root' })
 export class TractorBookingService {
-  private trackingTimer: ReturnType<typeof setInterval> | null = null;
-  private autoAcceptTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(AppConfigService);
+  private readonly baseUrl = this.config.tractorsUrl;
 
-  readonly tractors = signal<TractorListing[]>(this.loadTractors());
-  readonly bookings = signal<TractorBooking[]>(this.loadBookings());
+  readonly ownerProfile = signal<OwnerProfile | null>(null);
+  readonly ownerSummary = signal<OwnerDashboardSummary>({
+    totalTractors: 0,
+    totalEquipments: 0,
+    availableTractors: 0,
+    unavailableTractors: 0,
+    pendingRequests: 0,
+    acceptedBookings: 0,
+    completedBookings: 0,
+    cancelledBookings: 0,
+    totalRentalEarnings: 0
+  });
+  readonly myTractors = signal<TractorItem[]>([]);
+  readonly availableTractors = signal<TractorItem[]>([]);
+  readonly customerBookings = signal<TractorBooking[]>([]);
+  readonly ownerBookings = signal<TractorBooking[]>([]);
+  readonly notifications = signal<TractorNotification[]>([]);
+  readonly loading = signal(false);
 
-  readonly onlineTractors = computed(() =>
-    this.tractors().filter(t => t.online)
-  );
-
-  readonly myTractors = computed(() =>
-    this.tractors().filter(t => t.isUserOwned)
-  );
-
+  // Compatibility aliases for Dashboard summary card & navbar badge
+  readonly onlineTractors = computed(() => this.availableTractors().filter(t => t.available));
   readonly activeBooking = computed(() =>
-    this.bookings().find(b =>
-      b.status === 'searching' ||
-      b.status === 'accepted' ||
-      b.status === 'arrived' ||
-      b.status === 'in_progress'
+    this.customerBookings().find(b =>
+      b.status === 'PENDING' || b.status === 'ACCEPTED' || b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS'
     ) ?? null
   );
-
-  readonly pendingRequests = computed(() =>
-    this.bookings().filter(b => b.status === 'searching')
+  readonly unreadNotificationsCount = computed(() =>
+    this.notifications().filter(n => !n.read).length
   );
 
-  readonly historyBookings = computed(() =>
-    this.bookings().filter(b => b.status === 'completed' || b.status === 'cancelled')
-  );
-
-  readonly ownerEarningsToday = computed(() =>
-    this.bookings()
-      .filter(b => b.status === 'completed')
-      .reduce((sum, b) => sum + b.estimatedFare, 0)
-  );
-
-  constructor() {
-    const active = this.activeBooking();
-    if (active && active.status === 'accepted') {
-      this.startLiveTracking(active.id);
-    }
+  computeDistanceKm(lat1: number | null, lon1: number | null, lat2: number | null, lon2: number | null): number | null {
+    if (lat1 === null || lon1 === null || lat2 === null || lon2 === null) return null;
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c * 10) / 10;
   }
 
-  getImplementMeta(type: TractorImplementType): ImplementOption {
-    return TRACTOR_IMPLEMENTS.find(item => item.type === type) ?? TRACTOR_IMPLEMENTS[0];
-  }
-
-  calculateEstimate(implement: TractorImplementType, hours: number, acres: number, tractor?: TractorListing | null): number {
-    const meta = this.getImplementMeta(implement);
-    const hourlyRate = tractor?.ratePerHour ?? meta.defaultRatePerHour;
-    const safeHours = Math.max(1, hours);
-    const acreBonus = acres > 1 ? Math.round((acres - 1) * 120) : 0;
-    return Math.round(safeHours * hourlyRate + acreBonus);
-  }
-
-  registerTractor(input: RegisterTractorInput): TractorListing {
-    const cleanImpls: TractorImplementType[] = input.implements.length > 0 ? input.implements : ['rotavator', 'plough'];
-    const created: TractorListing = {
-      id: `tr-user-${Date.now()}`,
-      ownerName: input.ownerName.trim(),
-      phone: input.phone.trim(),
-      model: input.model.trim(),
-      hp: Math.max(20, Math.min(120, Number(input.hp) || 45)),
-      plateNumber: input.plateNumber.trim().toUpperCase(),
-      village: input.village.trim(),
-      taluka: input.taluka.trim(),
-      district: input.district.trim(),
-      implements: cleanImpls,
-      ratePerHour: Math.max(300, Number(input.ratePerHour) || 800),
-      ratePerAcre: Math.max(300, Number(input.ratePerAcre) || 1000),
-      rating: 5.0,
-      totalTrips: 0,
-      online: true,
-      mapX: 30 + Math.round(Math.random() * 40),
-      mapY: 25 + Math.round(Math.random() * 50),
-      distanceKm: 1.2,
-      etaMinutes: 4,
-      isUserOwned: true
-    };
-    const updated = [created, ...this.tractors()];
-    this.tractors.set(updated);
-    this.saveTractors(updated);
-    return created;
-  }
-
-  toggleTractorOnline(tractorId: string): void {
-    const updated = this.tractors().map(t =>
-      t.id === tractorId ? { ...t, online: !t.online } : t
+  calculatePriceBreakdown(
+    tractor: TractorItem,
+    selectedEquipmentIds: number[],
+    durationValue: number,
+    distanceKm: number | null
+  ): { tractorPrice: number; equipmentPrice: number; transportCharge: number; total: number } {
+    const effectiveDuration = Math.max(tractor.minBookingHours || 1, Number(durationValue) || 1);
+    const tractorPrice = Math.round(tractor.baseHourlyRate * effectiveDuration);
+    const selectedEquipments = tractor.equipments.filter(e => selectedEquipmentIds.includes(e.equipmentId));
+    const equipmentPrice = Math.round(
+      selectedEquipments.reduce((sum, eq) => sum + eq.rentalPrice * effectiveDuration, 0)
     );
-    this.tractors.set(updated);
-    this.saveTractors(updated);
-  }
-
-  deleteTractor(tractorId: string): void {
-    const updated = this.tractors().filter(t => t.id !== tractorId);
-    this.tractors.set(updated);
-    this.saveTractors(updated);
-  }
-
-  createBooking(input: CreateBookingInput, autoSimulateAccept = true): TractorBooking {
-    const preferred = input.preferredTractorId
-      ? this.tractors().find(t => t.id === input.preferredTractorId) ?? null
-      : null;
-    const fare = this.calculateEstimate(input.implement, input.hours, input.acres, preferred);
-    const pin = String(1000 + Math.floor(Math.random() * 9000));
-    const booking: TractorBooking = {
-      id: `bk-${Date.now()}`,
-      farmerName: input.farmerName.trim() || 'ખેડૂત મિત્ર',
-      farmerPhone: input.farmerPhone.trim() || '9800000000',
-      farmName: input.farmName.trim() || 'મારું ખેતર',
-      village: input.village.trim() || 'ગામ',
-      implement: input.implement,
-      hours: Math.max(1, input.hours),
-      acres: Math.max(0.5, input.acres),
-      estimatedFare: fare,
-      status: 'searching',
-      pin,
-      createdAt: new Date().toISOString(),
-      scheduledFor: input.scheduledFor || 'now',
-      tractorId: preferred?.id ?? null,
-      tractorModel: preferred?.model ?? '',
-      driverName: preferred?.ownerName ?? '',
-      driverPhone: preferred?.phone ?? '',
-      plateNumber: preferred?.plateNumber ?? '',
-      driverRating: preferred?.rating ?? 4.8,
-      etaMinutes: preferred?.etaMinutes ?? 7,
-      distanceKm: preferred?.distanceKm ?? 2.2,
-      driverX: preferred?.mapX ?? 22,
-      driverY: preferred?.mapY ?? 28,
-      pickupX: 52,
-      pickupY: 52,
-      rating: null,
-      feedback: ''
+    const dist = distanceKm ?? 0;
+    const transportCharge = Math.round((tractor.transportCharge || 0) + (tractor.perKmCharge || 0) * dist);
+    return {
+      tractorPrice,
+      equipmentPrice,
+      transportCharge,
+      total: tractorPrice + equipmentPrice + transportCharge
     };
-
-    const updated = [booking, ...this.bookings()];
-    this.bookings.set(updated);
-    this.saveBookings(updated);
-
-    if (autoSimulateAccept) {
-      this.clearAutoAccept();
-      this.autoAcceptTimer = setTimeout(() => {
-        const current = this.bookings().find(b => b.id === booking.id);
-        if (current && current.status === 'searching') {
-          const candidate = this.findBestMatchTractor(input.implement, input.preferredTractorId);
-          if (candidate) {
-            this.acceptBooking(booking.id, candidate.id);
-          }
-        }
-      }, 3200);
-    }
-
-    return booking;
   }
 
-  acceptBooking(bookingId: string, tractorId?: string): void {
-    this.clearAutoAccept();
-    const targetBooking = this.bookings().find(b => b.id === bookingId);
-    if (!targetBooking) return;
-
-    const tractor =
-      (tractorId ? this.tractors().find(t => t.id === tractorId) : null) ??
-      this.findBestMatchTractor(targetBooking.implement, targetBooking.tractorId) ??
-      this.tractors()[0];
-
-    if (!tractor) return;
-
-    this.patchBooking(bookingId, {
-      status: 'accepted',
-      tractorId: tractor.id,
-      tractorModel: `${tractor.model} (${tractor.hp} HP)`,
-      driverName: tractor.ownerName,
-      driverPhone: tractor.phone,
-      plateNumber: tractor.plateNumber,
-      driverRating: tractor.rating,
-      etaMinutes: Math.max(2, tractor.etaMinutes),
-      distanceKm: tractor.distanceKm,
-      driverX: tractor.mapX,
-      driverY: tractor.mapY
-    });
-
-    this.startLiveTracking(bookingId);
-  }
-
-  markArrived(bookingId: string): void {
-    this.clearTracking();
-    const target = this.bookings().find(b => b.id === bookingId);
-    if (!target) return;
-    this.patchBooking(bookingId, {
-      status: 'arrived',
-      driverX: target.pickupX,
-      driverY: target.pickupY,
-      distanceKm: 0,
-      etaMinutes: 0
-    });
-  }
-
-  startWork(bookingId: string, pinInput: string): boolean {
-    const target = this.bookings().find(b => b.id === bookingId);
-    if (!target) return false;
-    if (pinInput.trim() !== target.pin) {
-      return false;
-    }
-    this.clearTracking();
-    this.patchBooking(bookingId, { status: 'in_progress' });
-    return true;
-  }
-
-  completeWork(bookingId: string): void {
-    this.clearTracking();
-    const target = this.bookings().find(b => b.id === bookingId);
-    if (!target) return;
-    this.patchBooking(bookingId, { status: 'completed' });
-    if (target.tractorId) {
-      const updatedTractors = this.tractors().map(t =>
-        t.id === target.tractorId ? { ...t, totalTrips: t.totalTrips + 1 } : t
-      );
-      this.tractors.set(updatedTractors);
-      this.saveTractors(updatedTractors);
-    }
-  }
-
-  cancelBooking(bookingId: string): void {
-    this.clearAutoAccept();
-    this.clearTracking();
-    this.patchBooking(bookingId, { status: 'cancelled' });
-  }
-
-  rateBooking(bookingId: string, rating: number, feedback = ''): void {
-    const safeRating = Math.max(1, Math.min(5, Math.round(rating)));
-    this.patchBooking(bookingId, { rating: safeRating, feedback: feedback.trim() });
-  }
-
-  cleanupTimers(): void {
-    this.clearAutoAccept();
-    this.clearTracking();
-  }
-
-  private findBestMatchTractor(implement: TractorImplementType, preferredId?: string | null): TractorListing | null {
-    const online = this.onlineTractors();
-    if (preferredId) {
-      const match = online.find(t => t.id === preferredId);
-      if (match) return match;
-    }
-    const capable = online.filter(t => t.implements.includes(implement));
-    const pool = capable.length > 0 ? capable : online;
-    if (pool.length === 0) return null;
-    return [...pool].sort((a, b) => a.distanceKm - b.distanceKm)[0];
-  }
-
-  private startLiveTracking(bookingId: string): void {
-    this.clearTracking();
-    this.trackingTimer = setInterval(() => {
-      const current = this.bookings().find(b => b.id === bookingId);
-      if (!current || current.status !== 'accepted') {
-        this.clearTracking();
-        return;
-      }
-
-      const dx = current.pickupX - current.driverX;
-      const dy = current.pickupY - current.driverY;
-      const dist = Math.hypot(dx, dy);
-
-      if (dist <= 2.5) {
-        this.markArrived(bookingId);
-        return;
-      }
-
-      const step = 0.22;
-      const nextX = Number((current.driverX + dx * step).toFixed(1));
-      const nextY = Number((current.driverY + dy * step).toFixed(1));
-      const nextKm = Number(Math.max(0.1, current.distanceKm * (1 - step)).toFixed(1));
-      const nextEta = Math.max(1, Math.ceil(nextKm * 3));
-
-      this.patchBooking(bookingId, {
-        driverX: nextX,
-        driverY: nextY,
-        distanceKm: nextKm,
-        etaMinutes: nextEta
-      });
-    }, 1400);
-  }
-
-  private patchBooking(bookingId: string, patch: Partial<TractorBooking>): void {
-    const updated = this.bookings().map(b =>
-      b.id === bookingId ? { ...b, ...patch } : b
+  loadOwnerProfile(): Observable<OwnerProfile | null> {
+    return this.http.get<OwnerProfile | null>(`${this.baseUrl}/owner/profile`).pipe(
+      tap(profile => this.ownerProfile.set(profile ?? null)),
+      catchError(() => of(null))
     );
-    this.bookings.set(updated);
-    this.saveBookings(updated);
   }
 
-  private clearTracking(): void {
-    if (this.trackingTimer !== null) {
-      clearInterval(this.trackingTimer);
-      this.trackingTimer = null;
-    }
+  saveOwnerProfile(req: OwnerProfileRequest): Observable<OwnerProfile> {
+    return this.http.put<OwnerProfile>(`${this.baseUrl}/owner/profile`, req).pipe(
+      tap(profile => this.ownerProfile.set(profile))
+    );
   }
 
-  private clearAutoAccept(): void {
-    if (this.autoAcceptTimer !== null) {
-      clearTimeout(this.autoAcceptTimer);
-      this.autoAcceptTimer = null;
-    }
+  loadOwnerSummary(): Observable<OwnerDashboardSummary> {
+    return this.http.get<OwnerDashboardSummary>(`${this.baseUrl}/owner/dashboard`).pipe(
+      tap(summary => this.ownerSummary.set(summary)),
+      catchError(() => of(this.ownerSummary()))
+    );
   }
 
-  private loadTractors(): TractorListing[] {
-    try {
-      const raw = localStorage.getItem(TRACTORS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as TractorListing[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    } catch {
-      // Ignore storage parse error and return defaults
-    }
-    return [...SEED_TRACTORS];
+  loadMyTractors(): Observable<TractorItem[]> {
+    return this.http.get<TractorItem[]>(`${this.baseUrl}/owner/my-tractors`).pipe(
+      tap(list => this.myTractors.set(list)),
+      catchError(() => of([]))
+    );
   }
 
-  private saveTractors(list: TractorListing[]): void {
-    try {
-      localStorage.setItem(TRACTORS_STORAGE_KEY, JSON.stringify(list));
-    } catch {
-      // Ignore storage quota error
-    }
+  createTractor(req: TractorRequest): Observable<TractorItem> {
+    return this.http.post<TractorItem>(this.baseUrl, req).pipe(
+      tap(created => {
+        this.myTractors.update(list => [created, ...list]);
+        this.availableTractors.update(list => [created, ...list]);
+      })
+    );
   }
 
-  private loadBookings(): TractorBooking[] {
-    try {
-      const raw = localStorage.getItem(BOOKINGS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as TractorBooking[];
-        if (Array.isArray(parsed)) {
-          return parsed;
-        }
-      }
-    } catch {
-      // Ignore storage parse error
-    }
-    return [];
+  updateTractor(tractorId: number, req: TractorRequest): Observable<TractorItem> {
+    return this.http.put<TractorItem>(`${this.baseUrl}/${tractorId}`, req).pipe(
+      tap(updated => {
+        this.myTractors.update(list => list.map(t => (t.tractorId === tractorId ? updated : t)));
+        this.availableTractors.update(list => list.map(t => (t.tractorId === tractorId ? updated : t)));
+      })
+    );
   }
 
-  private saveBookings(list: TractorBooking[]): void {
-    try {
-      localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(list));
-    } catch {
-      // Ignore storage quota error
-    }
+  toggleTractorAvailability(tractorId: number): Observable<TractorItem> {
+    return this.http.put<TractorItem>(`${this.baseUrl}/${tractorId}/availability`, {}).pipe(
+      tap(updated => {
+        this.myTractors.update(list => list.map(t => (t.tractorId === tractorId ? updated : t)));
+        this.availableTractors.update(list => list.map(t => (t.tractorId === tractorId ? updated : t)));
+      })
+    );
+  }
+
+  deleteTractor(tractorId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${tractorId}`).pipe(
+      tap(() => {
+        this.myTractors.update(list => list.filter(t => t.tractorId !== tractorId));
+        this.availableTractors.update(list => list.filter(t => t.tractorId !== tractorId));
+      })
+    );
+  }
+
+  addEquipment(tractorId: number, req: TractorEquipmentRequest): Observable<TractorEquipment> {
+    return this.http.post<TractorEquipment>(`${this.baseUrl}/${tractorId}/equipment`, req).pipe(
+      tap(eq => {
+        this.myTractors.update(list =>
+          list.map(t => (t.tractorId === tractorId ? { ...t, equipments: [...t.equipments, eq] } : t))
+        );
+      })
+    );
+  }
+
+  updateEquipment(equipmentId: number, req: TractorEquipmentRequest): Observable<TractorEquipment> {
+    return this.http.put<TractorEquipment>(`${this.baseUrl}/equipment/${equipmentId}`, req).pipe(
+      tap(eq => {
+        this.myTractors.update(list =>
+          list.map(t =>
+            t.tractorId === eq.tractorId
+              ? { ...t, equipments: t.equipments.map(item => (item.equipmentId === equipmentId ? eq : item)) }
+              : t
+          )
+        );
+      })
+    );
+  }
+
+  deleteEquipment(tractorId: number, equipmentId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/equipment/${equipmentId}`).pipe(
+      tap(() => {
+        this.myTractors.update(list =>
+          list.map(t =>
+            t.tractorId === tractorId
+              ? { ...t, equipments: t.equipments.filter(e => e.equipmentId !== equipmentId) }
+              : t
+          )
+        );
+      })
+    );
+  }
+
+  loadAvailableTractors(filters: TractorListFilters = {}): Observable<TractorItem[]> {
+    this.loading.set(true);
+    let params = new HttpParams();
+    if (filters.lat !== undefined && filters.lat !== null) params = params.set('lat', filters.lat);
+    if (filters.lng !== undefined && filters.lng !== null) params = params.set('lng', filters.lng);
+    if (filters.brand) params = params.set('brand', filters.brand);
+    if (filters.minHp) params = params.set('minHp', filters.minHp);
+    if (filters.equipmentType) params = params.set('equipmentType', filters.equipmentType);
+    if (filters.availableOnly !== undefined) params = params.set('availableOnly', filters.availableOnly);
+    if (filters.sortBy) params = params.set('sortBy', filters.sortBy);
+
+    return this.http.get<TractorItem[]>(this.baseUrl, { params }).pipe(
+      tap(list => {
+        this.availableTractors.set(list);
+        this.loading.set(false);
+      }),
+      catchError(() => {
+        this.loading.set(false);
+        return of([]);
+      })
+    );
+  }
+
+  getTractorDetails(tractorId: number, lat?: number | null, lng?: number | null): Observable<TractorItem> {
+    let params = new HttpParams();
+    if (lat !== undefined && lat !== null) params = params.set('lat', lat);
+    if (lng !== undefined && lng !== null) params = params.set('lng', lng);
+    return this.http.get<TractorItem>(`${this.baseUrl}/${tractorId}`, { params });
+  }
+
+  createBooking(req: CreateBookingRequest): Observable<TractorBooking> {
+    return this.http.post<TractorBooking>(`${this.baseUrl}/bookings`, req).pipe(
+      tap(booking => this.customerBookings.update(list => [booking, ...list]))
+    );
+  }
+
+  loadCustomerBookings(): Observable<TractorBooking[]> {
+    return this.http.get<TractorBooking[]>(`${this.baseUrl}/bookings/customer`).pipe(
+      tap(list => this.customerBookings.set(list)),
+      catchError(() => of([]))
+    );
+  }
+
+  loadOwnerBookings(): Observable<TractorBooking[]> {
+    return this.http.get<TractorBooking[]>(`${this.baseUrl}/bookings/owner`).pipe(
+      tap(list => this.ownerBookings.set(list)),
+      catchError(() => of([]))
+    );
+  }
+
+  updateBookingStatus(bookingId: number, status: BookingStatus, note = ''): Observable<TractorBooking> {
+    return this.http.put<TractorBooking>(`${this.baseUrl}/bookings/${bookingId}/status`, { status, note }).pipe(
+      tap(updated => {
+        this.customerBookings.update(list => list.map(b => (b.bookingId === bookingId ? updated : b)));
+        this.ownerBookings.update(list => list.map(b => (b.bookingId === bookingId ? updated : b)));
+      })
+    );
+  }
+
+  addReview(bookingId: number, rating: number, reviewText: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/bookings/${bookingId}/review`, { rating, reviewText }).pipe(
+      tap(() => {
+        this.customerBookings.update(list =>
+          list.map(b => (b.bookingId === bookingId ? { ...b, reviewRating: rating, reviewText } : b))
+        );
+      })
+    );
+  }
+
+  loadNotifications(): Observable<TractorNotification[]> {
+    return this.http.get<TractorNotification[]>(`${this.baseUrl}/notifications`).pipe(
+      tap(list => this.notifications.set(list)),
+      catchError(() => of([]))
+    );
+  }
+
+  markNotificationRead(notificationId: number): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/notifications/${notificationId}/read`, {}).pipe(
+      tap(() => {
+        this.notifications.update(list =>
+          list.map(n => (n.notificationId === notificationId ? { ...n, read: true } : n))
+        );
+      })
+    );
   }
 }

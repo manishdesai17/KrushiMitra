@@ -12,4 +12,5 @@ export class AppConfigService {
   readonly farmersUrl = `${this.apiUrl}/api/farmers`;
   readonly conversationsUrl = `${this.apiUrl}/api/ai/conversations`;
   readonly marketPricesUrl = `${this.apiUrl}/api/market/prices`;
+  readonly tractorsUrl = `${this.apiUrl}/api/tractors`;
 }

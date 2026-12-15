@@ -1,0 +1,40 @@
+package com.krushimitra.dto.tractor;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+public record TractorResponse(
+        Long tractorId,
+        Long ownerId,
+        Long ownerFarmerId,
+        String tractorName,
+        String brand,
+        String model,
+        Integer horsepower,
+        Integer manufacturingYear,
+        String registrationNumber,
+        String description,
+        boolean available,
+        BigDecimal baseHourlyRate,
+        Integer minBookingHours,
+        BigDecimal extraHourlyCharge,
+        BigDecimal perKmCharge,
+        BigDecimal transportCharge,
+        boolean operatorIncluded,
+        boolean fuelIncluded,
+        String rentalConditions,
+        String currentLocation,
+        Double latitude,
+        Double longitude,
+        Double distanceKm,
+        String ownerName,
+        String ownerPhoto,
+        BigDecimal ownerRating,
+        Integer ownerTotalRatings,
+        String ownerVillage,
+        String ownerTaluka,
+        String ownerDistrict,
+        boolean ownerAadhaarVerified,
+        List<String> photos,
+        List<TractorEquipmentResponse> equipments
+) {}
