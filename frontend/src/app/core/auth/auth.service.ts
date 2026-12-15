@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap, timeout } from 'rxjs';
 import { LanguageCode, LanguageService } from '../i18n/language.service';
 import { AppConfigService } from '../config/app-config.service';
 
@@ -49,17 +49,24 @@ export class AuthService {
   readonly farmer = this.farmerState.asReadonly();
   readonly isAuthenticated = computed(() => this.tokenState() !== null && this.farmerState() !== null);
 
+  warmUpServer(): void {
+    this.http.get(`${this.apiUrl}/health`).pipe(
+      timeout(25000),
+      catchError(() => of(undefined))
+    ).subscribe();
+  }
+
   login(mobileNumber: string, password: string, language?: LanguageCode): Observable<void> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, {
       mobileNumber,
       password,
       ...(language ? { language } : {})
-    }).pipe(tap(response => this.acceptSession(response)), map(() => undefined));
+    }).pipe(timeout(45000), tap(response => this.acceptSession(response)), map(() => undefined));
   }
 
   register(request: RegisterRequest): Observable<void> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, request)
-      .pipe(tap(response => this.acceptSession(response)), map(() => undefined));
+      .pipe(timeout(45000), tap(response => this.acceptSession(response)), map(() => undefined));
   }
 
   restoreSession(): Observable<void> {

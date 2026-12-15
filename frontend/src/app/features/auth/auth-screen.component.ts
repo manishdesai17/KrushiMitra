@@ -1,4 +1,4 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, output, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { LucideArrowRight, LucideLeaf, LucideLockKeyhole, LucidePhone, LucideSprout } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
@@ -19,13 +19,18 @@ import { FarmerLocation, FarmerLocationFieldsComponent } from './farmer-location
   templateUrl: './auth-screen.component.html',
   styleUrl: './auth-screen.component.css'
 })
-export class AuthScreenComponent {
+export class AuthScreenComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
   protected readonly authenticated = output<void>();
   protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly loading = signal(false);
+  protected readonly slowWakeup = signal(false);
   protected readonly error = signal('');
+
+  ngOnInit(): void {
+    this.auth.warmUpServer();
+  }
   protected readonly showPassword = signal(false);
   protected readonly forgotOpen = signal(false);
   protected readonly forgotMobile = signal('');
@@ -98,7 +103,13 @@ export class AuthScreenComponent {
       return;
     }
     this.loading.set(true);
+    this.slowWakeup.set(false);
     this.error.set('');
+    const wakeupTimer = setTimeout(() => {
+      if (this.loading()) {
+        this.slowWakeup.set(true);
+      }
+    }, 4000);
     const { confirmPassword: _confirm, ...registerFields } = this.draft;
     const request = this.mode() === 'login'
       ? this.auth.login(this.draft.mobileNumber, this.draft.password,
@@ -111,14 +122,18 @@ export class AuthScreenComponent {
 
     request.subscribe({
       next: () => {
+        clearTimeout(wakeupTimer);
+        this.slowWakeup.set(false);
         this.loading.set(false);
         this.authenticated.emit();
       },
       error: response => {
+        clearTimeout(wakeupTimer);
+        this.slowWakeup.set(false);
         this.loading.set(false);
         this.error.set(response.status === 401
           ? this.t('auth.invalidCredentials')
-          : response.status === 0
+          : response?.status === 0 || response?.name === 'TimeoutError'
             ? this.t('auth.serverUnavailable')
             : response.error?.detail ?? this.t('auth.requestFailed'));
       }

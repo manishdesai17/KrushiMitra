@@ -106,6 +106,15 @@
         </div>
       }
 
+      @if (loading() && slowWakeup()) {
+        <p class="auth-notice" role="status">
+          @switch (language.language()) {
+            @case ('gu') { સર્વર ચાલુ થઈ રહ્યું છે — કૃપા કરીને 20 થી 40 સેકન્ડ રાહ જુઓ... }
+            @case ('hi') { सर्वर शुरू हो रहा है — कृपया 20 से 40 सेकंड प्रतीक्षा करें... }
+            @default { Server is waking up — please wait 20–40 seconds... }
+          }
+        </p>
+      }
       @if (error()) { <p class="auth-error" role="alert">{{ error() }}</p> }
 
       <button class="auth-submit" type="submit" [disabled]="authForm.invalid || passwordsMismatch() || loading()">

@@ -19,6 +19,7 @@ describe('AuthScreenComponent', () => {
     fixture.detectChanges();
 
     const http = TestBed.inject(HttpTestingController);
+    http.match(req => req.url.endsWith('/api/auth/health')).forEach(req => req.flush({ status: 'ok' }));
     http.expectOne('/assets/data/gujarat-locations.json').flush({
       sourceYear: 2011,
       districts: [{

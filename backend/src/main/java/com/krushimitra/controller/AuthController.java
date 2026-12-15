@@ -30,6 +30,11 @@ public class AuthController {
         this.farmerService = farmerService;
     }
 
+    @GetMapping("/health")
+    public java.util.Map<String, String> health() {
+        return java.util.Map.of("status", "ok");
+    }
+
     @PostMapping("/register")
     public AuthResponse register(@Valid @RequestBody CreateFarmerRequest request) {
         return authService.register(request);

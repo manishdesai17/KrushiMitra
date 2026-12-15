@@ -56,6 +56,7 @@ describe('App', () => {
     welcomeLanguage.flush({});
     await fixture.whenStable();
     fixture.detectChanges();
+    http.match(req => req.url.endsWith('/api/auth/health')).forEach(req => req.flush({ status: 'ok' }));
 
     const mobile = fixture.nativeElement.querySelector('input[name="mobileNumber"]') as HTMLInputElement;
     const password = fixture.nativeElement.querySelector('input[name="password"]') as HTMLInputElement;
